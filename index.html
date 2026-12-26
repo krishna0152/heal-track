@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Heal Track — Your Personal Health Manager & Coach Dr. Das</title>
+  <meta name="description" content="Track food, movement, sleep, and supplements alongside your medical records — with everyday coaching from Dr. Das." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Sticky Top Navigation -->
+  <header class="site-header" id="siteHeader">
+    <div class="container nav-inner">
+      <a href="#home" class="brand" data-nav="home" aria-label="Heal Track Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+            <rect width="32" height="32" rx="10" fill="#1463FF"/>
+            <path d="M16 23.2s-6.8-4.2-6.8-9.3c0-2.4 1.8-4.2 4-4.2 1.3 0 2.3.7 2.8 1.7.5-1 1.5-1.7 2.8-1.7 2.2 0 4 1.8 4 4.2 0 5.1-6.8 9.3-6.8 9.3Z" fill="#FFFFFF" fill-opacity="0.96"/>
+            <path d="M10.5 15.8h3l1.3-2.6 2 5 1.5-2.4h3.2" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="brand-name">Heal <span>Track</span></span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <button class="nav-link active" data-nav="home" type="button">Home</button>
+        <button class="nav-link" data-nav="today" type="button">Today</button>
+        <button class="nav-link" data-nav="records" type="button">Records</button>
+      </nav>
+
+      <button class="btn-drdas-nav" id="drDasNavBtn" data-nav="drdas" type="button" aria-label="Open Dr. Das Coach">
+        <span class="drdas-nav-dot-wrap">
+          <span class="drdas-nav-avatar">D</span>
+          <span class="drdas-live-dot" aria-hidden="true"></span>
+        </span>
+        <span class="drdas-nav-copy">
+          <strong>Dr. Das</strong>
+          <small>AI Coach</small>
+        </span>
+      </button>
+
+      <div class="nav-actions">
+        <button class="btn-auth-nav" id="authNavBtn" type="button">
+          <span id="authNavAvatar" class="auth-nav-avatar" hidden>U</span>
+          <span id="authNavLabel">Sign In</span>
+        </button>
+        <button class="icon-btn" id="openSettingsBtn" type="button" title="Profile, Goals & Backup" aria-label="Profile, Goals and Backup">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09c-.658.003-1.25.396-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Guest Mode Banner (shown when NOT logged in) -->
+  <div class="guest-banner" id="guestBanner" hidden>
+    <div class="container sample-banner-inner">
+      <div class="sample-banner-text">
+        <span class="dot-amber"></span>
+        <span id="guestBannerText"><strong>Guest mode:</strong> Your entries are <strong>not saved</strong>. Sign in to track and save your daily movement, food, sleep, supplements &amp; reports.</span>
+      </div>
+      <div class="sample-banner-actions">
+        <button class="btn btn-primary btn-xs" id="bannerSignInBtn" type="button">Sign In / Create Account</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sample Data Notice Banner (dismissible / shown only when signed in with sample data) -->
+  <div class="sample-banner" id="sampleBanner" hidden>
+    <div class="container sample-banner-inner">
+      <div class="sample-banner-text">
+        <span class="dot-amber"></span>
+        <span>You're exploring <strong>sample starter data</strong> inside your account so you can see how Heal Track customizes timings &amp; Dr. Das replies.</span>
+      </div>
+      <div class="sample-banner-actions">
+        <button class="banner-link" id="clearSampleBtn" type="button">Start fresh with my data</button>
+        <button class="banner-close" id="dismissBannerBtn" type="button" aria-label="Dismiss banner">&times;</button>
+      </div>
+    </div>
+  </div>
+
+  <main>
+    <!-- =========================================================
+         VIEW 1: HOME (Complete Landing Experience + Live Preview)
+    ========================================================== -->
+    <section class="view active" id="view-home" aria-label="Home">
+      <!-- Hero Section -->
+      <div class="hero-section">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <span class="eyebrow">PERSONAL HEALTH MANAGER</span>
+            <h1 class="hero-title">Your health, finally in <span class="text-blue">one calm place.</span></h1>
+            <p class="hero-subtitle">
+              Track your food, movement, sleep, and supplements alongside your medical reports — with friendly, everyday guidance from <strong>Dr. Das</strong>.
+            </p>
+            <div class="hero-buttons">
+              <button class="btn btn-primary" type="button" data-nav="today">Open Today's Plan</button>
+              <button class="btn btn-outline" type="button" data-nav="drdas">Talk to Dr. Das</button>
+            </div>
+            <p class="hero-meta">
+              <span class="status-dot"></span> Sign in to save your progress &bull; 100% private on your device
+            </p>
+          </div>
+
+          <div class="hero-visual">
+            <div class="hero-stage">
+              <div class="stage-ring stage-ring-1"></div>
+              <div class="stage-ring stage-ring-2"></div>
+
+              <!-- Live interactive mini dashboard card -->
+              <div class="phone-preview-card">
+                <div class="preview-top">
+                  <div>
+                    <p class="preview-greeting" id="heroGreeting">Good afternoon</p>
+                    <h2 class="preview-date" id="heroDate">Today's Snapshot</h2>
+                  </div>
+                  <div class="mini-ring-wrap">
+                    <svg width="54" height="54" viewBox="0 0 54 54">
+                      <circle cx="27" cy="27" r="22" fill="none" stroke="#E2E8F0" stroke-width="5"></circle>
+                      <circle id="heroProgressCircle" cx="27" cy="27" r="22" fill="none" stroke="#10B981" stroke-width="5" stroke-linecap="round" stroke-dasharray="138.2" stroke-dashoffset="42" transform="rotate(-90 27 27)"></circle>
+                    </svg>
+                    <span class="mini-ring-label" id="heroScoreText">70%</span>
+                  </div>
+                </div>
+
+                <div class="preview-pillars" id="heroPreviewPillars"></div>
+
+                <div class="preview-coach-tip">
+                  <div class="coach-avatar-xs">D</div>
+                  <div>
+                    <span class="tip-label">Dr. Das suggests</span>
+                    <p id="heroCoachTip">Loading your next calm step...</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Floating status badges -->
+              <button class="float-chip float-chip-tl" type="button" data-nav="records">
+                <span class="chip-icon chip-icon-blue">Rx</span>
+                <span id="heroFloatLab">2 lab flags active</span>
+              </button>
+              <button class="float-chip float-chip-br" type="button" data-nav="today">
+                <span class="chip-icon chip-icon-emerald">&#10003;</span>
+                <span id="heroFloatRoutine">Custom timings ready</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Trust Strip -->
+      <div class="trust-strip">
+        <div class="container trust-grid">
+          <div class="trust-item">
+            <span class="trust-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1463FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </span>
+            <span>Private & stored locally on your device</span>
+          </div>
+          <div class="trust-item">
+            <span class="trust-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1463FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+            </span>
+            <span>Built for everyday people, not clinics</span>
+          </div>
+          <div class="trust-item">
+            <span class="trust-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1463FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            </span>
+            <span>Tailored to your actual lab reports</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Problem Framing -->
+      <section class="section section-white">
+        <div class="container">
+          <div class="section-head center">
+            <span class="eyebrow">THE PROBLEM</span>
+            <h2>More health advice than ever. <span class="text-emerald">Less idea what fits your body.</span></h2>
+            <p class="section-sub">Most people don't need another complicated app. You just need your everyday habits and reports talking to each other.</p>
+          </div>
+          <div class="three-col-grid">
+            <div class="clean-card">
+              <div class="icon-badge icon-badge-slate">01</div>
+              <h3>Scattered PDFs & reports</h3>
+              <p>Lab results live in emails, WhatsApp, and paper folders — hard to read and forgotten two days later.</p>
+            </div>
+            <div class="clean-card">
+              <div class="icon-badge icon-badge-slate">02</div>
+              <h3>Guessing supplement timings</h3>
+              <p>Which vitamin goes with breakfast? Which one clashes with coffee? Generic charts don't know your reports.</p>
+            </div>
+            <div class="clean-card">
+              <div class="icon-badge icon-badge-slate">03</div>
+              <h3>All-or-nothing plans</h3>
+              <p>Strict diets and intense routines fall apart by Thursday. Real life needs gentle, flexible daily steps.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4 Daily Pillars (Interactive Live Cards) -->
+      <section class="section section-soft">
+        <div class="container">
+          <div class="section-head center">
+            <span class="eyebrow">YOUR 4 DAILY PILLARS</span>
+            <h2>Everything you track, in <span class="text-blue">four simple cards.</span></h2>
+            <p class="section-sub">Click any pillar below to log today's entry in under 15 seconds.</p>
+          </div>
+          <div class="pillars-grid" id="homePillarsGrid"></div>
+        </div>
+      </section>
+
+      <!-- Medical Records -> Clear Routine (White Split) -->
+      <section class="section section-white">
+        <div class="container split-grid">
+          <div class="split-copy">
+            <span class="eyebrow">FROM REPORTS TO ROUTINE</span>
+            <h2>From lab confusion to <span class="text-blue">clear daily timings.</span></h2>
+            <p class="section-sub left">Upload a medical report or add your key numbers once. Heal Track instantly flags what needs care and reshapes your daily meal, walk, sleep, and supplement schedule.</p>
+            <div class="step-list">
+              <div class="step-row active">
+                <span class="step-num">1</span>
+                <div>
+                  <strong>Save your report or lab values</strong>
+                  <p>Attach PDFs/photos and record values like Vitamin D, B12, Iron, HbA1c, or TSH.</p>
+                </div>
+              </div>
+              <div class="step-row">
+                <span class="step-num">2</span>
+                <div>
+                  <strong>Get plain-English flags</strong>
+                  <p>No scary jargon — see clearly what is Optimal, Low, Watch, or High.</p>
+                </div>
+              </div>
+              <div class="step-row">
+                <span class="step-num">3</span>
+                <div>
+                  <strong>Follow custom timings today</strong>
+                  <p>Every meal focus, supplement time, and spacing rule updates automatically in Today.</p>
+                </div>
+              </div>
+            </div>
+            <button class="btn btn-primary" type="button" data-nav="records">Open Medical Records Vault</button>
+          </div>
+
+          <div class="split-visual">
+            <div class="report-bridge-card">
+              <div class="bridge-paper">
+                <div class="bridge-pill">BEFORE: Raw Lab PDF</div>
+                <div class="bridge-line"><span>25-OH Vitamin D</span><span class="mono-dim">18 ng/mL (ref 30–100)</span></div>
+                <div class="bridge-line"><span>Vitamin B12</span><span class="mono-dim">235 pg/mL (ref 300–900)</span></div>
+                <div class="bridge-line"><span>Ferritin (Iron)</span><span class="mono-dim">32 ng/mL</span></div>
+              </div>
+              <div class="bridge-arrow">&#8595; Heal Track translates automatically</div>
+              <div class="bridge-clarity">
+                <div class="bridge-pill bridge-pill-green">AFTER: Your Morning Plan</div>
+                <div class="clarity-item">
+                  <span class="clarity-time">8:15 AM</span>
+                  <span>Take <strong>Vitamin D3</strong> with eggs, ghee, or nuts for better absorption.</span>
+                </div>
+                <div class="clarity-item">
+                  <span class="clarity-time">9:00 AM</span>
+                  <span>Take <strong>B12</strong> after breakfast; aim for a 15-min morning sunlight walk.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Dark Highlight Band 1: Live Report Analytics -->
+      <section class="section section-dark">
+        <div class="container split-grid dark-split">
+          <div>
+            <span class="eyebrow eyebrow-dark">CLEAR ANSWERS</span>
+            <h2 class="text-white">Turn medical reports into <span class="text-cyan">clear daily actions.</span></h2>
+            <p class="dark-sub">See your real-time Heal Track status pulled directly from your saved lab markers and weekly consistency.</p>
+            <div class="dark-mini-features">
+              <div class="dark-feature-item">
+                <strong>Smart spacing & food pairings</strong>
+                <p>Helps separate iron from tea/coffee and pair fat-soluble vitamins with balanced meals.</p>
+              </div>
+              <div class="dark-feature-item">
+                <strong>Always kept under your control</strong>
+                <p>Export a backup JSON file anytime or clear your data with one click.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="dark-bento" id="homeDarkBento">
+            <div class="bento-card bento-gauge">
+              <span class="bento-label">Today's Harmony</span>
+              <div class="dark-gauge-wrap">
+                <svg width="110" height="110" viewBox="0 0 110 110">
+                  <circle cx="55" cy="55" r="46" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="9"></circle>
+                  <circle id="darkGaugeArc" cx="55" cy="55" r="46" fill="none" stroke="#10B981" stroke-width="9" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="80" transform="rotate(-90 55 55)"></circle>
+                </svg>
+                <div class="dark-gauge-val" id="darkGaugeVal">72</div>
+              </div>
+              <span class="bento-foot" id="darkGaugeFoot">4-pillar score</span>
+            </div>
+
+            <div class="bento-card bento-bars">
+              <span class="bento-label">7-Day Consistency</span>
+              <div class="mini-bars-chart" id="homeMiniBars"></div>
+              <span class="bento-foot">Daily logs & routine checks</span>
+            </div>
+
+            <div class="bento-card bento-wide">
+              <span class="bento-label">Active Report Customizations</span>
+              <div id="homeActiveFlags" class="dark-flags-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Dark Highlight Band 2: Meet Dr. Das Showcase -->
+      <section class="section section-dark section-drdas-promo">
+        <div class="container">
+          <div class="section-head center">
+            <span class="eyebrow eyebrow-dark">MEET YOUR AI COACH</span>
+            <h2 class="text-white"><span class="text-blue-light">Talk to Dr. Das</span> about anything, <span class="text-emerald-light">the way you already message.</span></h2>
+            <p class="dark-sub center-sub">Friendly everyday coaching — no clinical coldness. Dr. Das reads your Heal Track meals, steps, sleep, supplements, and lab flags before answering.</p>
+          </div>
+
+          <div class="drdas-showcase">
+            <div class="showcase-col">
+              <p class="showcase-col-title">LIVE CONTEXT READ BY DR. DAS</p>
+              <div class="context-mini-card">
+                <span class="ctx-dot" style="background:#EA580C"></span>
+                <div><strong>Food & Water</strong><span id="promoCtxFood">Loading...</span></div>
+              </div>
+              <div class="context-mini-card">
+                <span class="ctx-dot" style="background:#1463FF"></span>
+                <div><strong>Movement</strong><span id="promoCtxMove">Loading...</span></div>
+              </div>
+              <div class="context-mini-card">
+                <span class="ctx-dot" style="background:#6366F1"></span>
+                <div><strong>Sleep</strong><span id="promoCtxSleep">Loading...</span></div>
+              </div>
+              <div class="context-mini-card">
+                <span class="ctx-dot" style="background:#10B981"></span>
+                <div><strong>Reports & Supplements</strong><span id="promoCtxLabs">Loading...</span></div>
+              </div>
+            </div>
+
+            <div class="phone-chat-frame">
+              <div class="phone-chat-header">
+                <div class="coach-avatar-sm">D</div>
+                <div>
+                  <strong>Dr. Das</strong>
+                  <span>Friendly everyday coach &bull; Online</span>
+                </div>
+              </div>
+              <div class="phone-chat-body">
+                <div class="wa-bubble wa-user">Hey Dr. Das, why am I feeling sluggish around 3 PM?</div>
+                <div class="wa-bubble wa-bot">Good catch checking in! Looking at your logs, sleep was a bit short last night and water is still low. Try a glass of water + a 10-min walk before coffee — it usually resets energy smoothly. Want me to check your Vitamin D & B12 timings too?</div>
+                <div class="wa-bubble wa-user">Yes please! When should I take them?</div>
+                <div class="wa-bubble wa-bot">Keep Vitamin D3 with your main breakfast or lunch that has healthy fats. Pair it with 10 min of morning daylight when you can!</div>
+              </div>
+              <div class="phone-chat-footer">
+                <button class="btn btn-primary btn-sm full-width" type="button" data-nav="drdas">Open Live Chat with Dr. Das</button>
+              </div>
+            </div>
+
+            <div class="showcase-col">
+              <p class="showcase-col-title">TRY ASKING RIGHT NOW</p>
+              <div class="chip-stack">
+                <button class="topic-chip" type="button" data-ask="Review my latest lab reports">Review my latest lab reports</button>
+                <button class="topic-chip" type="button" data-ask="When should I take my supplements today?">When to take my supplements?</button>
+                <button class="topic-chip" type="button" data-ask="What should I eat based on my reports?">What should I eat today?</button>
+                <button class="topic-chip" type="button" data-ask="I feel low energy right now">I feel low energy right now</button>
+                <button class="topic-chip" type="button" data-ask="Help me wind down for better sleep tonight">Better sleep tonight</button>
+                <button class="topic-chip" type="button" data-ask="Check my supplement timing conflicts">Check timing conflicts</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Philosophy Manifesto -->
+      <section class="section section-white">
+        <div class="container">
+          <div class="manifesto-card">
+            <span class="eyebrow eyebrow-mint">OUR PHILOSOPHY</span>
+            <h2>No scary goals. No six-week bootcamps. <span class="text-emerald-light">Just a little healthier, every day.</span></h2>
+            <p>Heal Track isn't about perfection. Missed a walk? Ate late? Forgot a vitamin? Tomorrow is always a calm reset — Dr. Das adjusts your next small step with zero guilt.</p>
+            <button class="btn btn-ghost-light" type="button" data-nav="today">See Today's Gentle Plan</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Comparison Table -->
+      <section class="section section-soft">
+        <div class="container">
+          <div class="section-head center">
+            <span class="eyebrow">WHY HEAL TRACK</span>
+            <h2>Every option solves one piece. <span class="text-blue">Heal Track brings them together.</span></h2>
+          </div>
+          <div class="table-wrap">
+            <table class="compare-table">
+              <thead>
+                <tr>
+                  <th>What Everyday People Need</th>
+                  <th>Random Apps</th>
+                  <th>PDF Folders</th>
+                  <th>Generic Chatbots</th>
+                  <th class="col-highlight">Heal Track</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Track food, movement, sleep & supplements</td>
+                  <td><span class="muted-dash">Partial</span></td>
+                  <td><span class="muted-dash">&mdash;</span></td>
+                  <td><span class="muted-dash">&mdash;</span></td>
+                  <td class="col-highlight"><span class="check-blue">&#10003;</span></td>
+                </tr>
+                <tr>
+                  <td>Store medical reports & lab markers</td>
+                  <td><span class="muted-dash">&mdash;</span></td>
+                  <td><span class="check-muted">&#10003;</span></td>
+                  <td><span class="muted-dash">Temporary</span></td>
+                  <td class="col-highlight"><span class="check-blue">&#10003;</span></td>
+                </tr>
+                <tr>
+                  <td>Customize supplement & food timings from labs</td>
+                  <td><span class="muted-dash">&mdash;</span></td>
+                  <td><span class="muted-dash">&mdash;</span></td>
+                  <td><span class="muted-dash">Generic</span></td>
+                  <td class="col-highlight"><span class="check-blue">&#10003;</span></td>
+                </tr>
+                <tr>
+                  <td>Friendly coach (Dr. Das) reading your live logs</td>
+                  <td><span class="muted-dash">&mdash;</span></td>
+                  <td><span class="muted-dash">&mdash;</span></td>
+                  <td><span class="muted-dash">Re-explain daily</span></td>
+                  <td class="col-highlight"><span class="check-blue">&#10003;</span></td>
+                </tr>
+                <tr>
+                  <td>Calm, private, zero-overwhelm interface</td>
+                  <td><span class="muted-dash">Noisy</span></td>
+                  <td><span class="muted-dash">Messy</span></td>
+                  <td><span class="muted-dash">Text wall</span></td>
+                  <td class="col-highlight"><span class="check-blue">&#10003;</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Minimal Hairline FAQ (Halo Lab style) -->
+      <section class="section section-white">
+        <div class="container faq-container">
+          <h2 class="faq-heading">FAQ</h2>
+          <div class="faq-list" id="faqList">
+            <div class="faq-item">
+              <button class="faq-q" type="button" aria-expanded="false">
+                <span>Where are my medical reports and daily logs stored?</span>
+                <span class="faq-plus">+</span>
+              </button>
+              <div class="faq-a">
+                <p>If you browse as a guest without logging in, nothing you enter is saved. When you create an account and sign in, your daily logs, reports, and chat stay privately inside this browser under your own account — and you can export a backup file anytime from Settings.</p>
+              </div>
+            </div>
+            <div class="faq-item">
+              <button class="faq-q" type="button" aria-expanded="false">
+                <span>Is Dr. Das a real medical doctor?</span>
+                <span class="faq-plus">+</span>
+              </button>
+              <div class="faq-a">
+                <p>No — Dr. Das is a friendly AI wellness coach designed to explain your logs, highlight common lab patterns, and suggest everyday habit timings in plain language. Always confirm diagnoses, prescriptions, or dose changes with a licensed doctor.</p>
+              </div>
+            </div>
+            <div class="faq-item">
+              <button class="faq-q" type="button" aria-expanded="false">
+                <span>How does uploading a report customize my daily routine?</span>
+                <span class="faq-plus">+</span>
+              </button>
+              <div class="faq-a">
+                <p>In the Records tab, you can attach your report file and enter key lab values (like Vitamin D, B12, Iron, HbA1c, TSH, Cholesterol, or Hemoglobin). Heal Track instantly updates your Today timeline with meal pairings, supplement timings, and spacing tips.</p>
+              </div>
+            </div>
+            <div class="faq-item">
+              <button class="faq-q" type="button" aria-expanded="false">
+                <span>Do I have to log every single calorie or minute?</span>
+                <span class="faq-plus">+</span>
+              </button>
+              <div class="faq-a">
+                <p>Not at all. Quick simple entries ("Dal rice & salad", "20 min walk", "7 hrs sleep") are enough for Heal Track and Dr. Das to spot helpful patterns without making tracking feel like homework.</p>
+              </div>
+            </div>
+            <div class="faq-item">
+              <button class="faq-q" type="button" aria-expanded="false">
+                <span>Can I share Heal Track with another device later?</span>
+                <span class="faq-plus">+</span>
+              </button>
+              <div class="faq-a">
+                <p>Yes! Open Settings &rarr; Export Backup to save a single `.json` file of all your logs, reports, and chat history, then import it on another laptop or browser.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- =========================================================
+         VIEW 2: TODAY (Live Tracker + Custom Routine Timeline)
+    ========================================================== -->
+    <section class="view" id="view-today" aria-label="Today's Tracker and Routine">
+      <div class="app-band">
+        <div class="container">
+          <!-- Top Bar with Date Picker & Daily Score -->
+          <div class="app-header-row">
+            <div>
+              <span class="eyebrow">DAILY TRACKER & CUSTOM ROUTINE</span>
+              <h1 class="app-title" id="todayGreeting">Today's Health Plan</h1>
+              <p class="app-subtitle">Small calm steps tailored to your saved medical reports.</p>
+            </div>
+            <div class="date-controls">
+              <button class="btn-icon-outline" id="prevDayBtn" type="button" aria-label="Previous day">&larr;</button>
+              <input type="date" id="activeDateInput" class="date-input" aria-label="Select date" />
+              <button class="btn-icon-outline" id="nextDayBtn" type="button" aria-label="Next day">&rarr;</button>
+              <button class="btn btn-outline btn-sm" id="jumpTodayBtn" type="button">Today</button>
+              <button class="btn btn-outline btn-sm btn-print-trigger" type="button" data-open-doctor-summary>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                Doctor Summary
+              </button>
+            </div>
+          </div>
+
+          <!-- Personal Body Profile Snapshot Strip -->
+          <div class="body-profile-strip" id="bodyProfileStrip"></div>
+
+          <!-- Summary Strip -->
+          <div class="summary-cards-row">
+            <div class="score-hero-card">
+              <div class="score-ring-box">
+                <svg width="86" height="86" viewBox="0 0 86 86">
+                  <circle cx="43" cy="43" r="36" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="8"></circle>
+                  <circle id="todayScoreArc" cx="43" cy="43" r="36" fill="none" stroke="#10B981" stroke-width="8" stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="90" transform="rotate(-90 43 43)"></circle>
+                </svg>
+                <span class="score-ring-num" id="todayScoreNum">0%</span>
+              </div>
+              <div>
+                <p class="score-kicker">TODAY'S HARMONY</p>
+                <h2 id="todayScoreHeadline">Ready for a calm start</h2>
+                <p id="todayScoreSub" class="score-sub">Log meals, movement, sleep, and check off your tailored timings.</p>
+              </div>
+            </div>
+
+            <div class="quick-stats-grid" id="todayQuickStats"></div>
+          </div>
+
+          <!-- Daily Goal Streaks Bar -->
+          <div class="streaks-section">
+            <div class="streaks-grid" id="todayStreaksGrid"></div>
+          </div>
+
+          <!-- Main Two Column Workspace -->
+          <div class="today-workspace">
+            <!-- Left: 4 Interactive Pillar Trackers -->
+            <div class="trackers-panel">
+              <div class="pillar-tabs" role="tablist">
+                <button class="pillar-tab active" data-pillar="food" type="button" role="tab">
+                  <span class="tab-dot" style="background:#EA580C"></span> Food
+                </button>
+                <button class="pillar-tab" data-pillar="movement" type="button" role="tab">
+                  <span class="tab-dot" style="background:#1463FF"></span> Movement
+                </button>
+                <button class="pillar-tab" data-pillar="sleep" type="button" role="tab">
+                  <span class="tab-dot" style="background:#6366F1"></span> Sleep
+                </button>
+                <button class="pillar-tab" data-pillar="supplements" type="button" role="tab">
+                  <span class="tab-dot" style="background:#10B981"></span> Supplements
+                </button>
+              </div>
+
+              <!-- FOOD PANEL -->
+              <div class="pillar-pane active" id="pane-food">
+                <div class="pane-top">
+                  <div>
+                    <h3 class="pillar-title">Food & Hydration</h3>
+                    <p class="pane-desc">Keep meals simple — describe what you ate in normal words.</p>
+                  </div>
+                  <div class="water-widget">
+                    <span class="water-label">Water: <strong id="waterCountText">0</strong>/<span id="waterGoalText">8</span> glasses</span>
+                    <div class="water-btns">
+                      <button class="step-pill-btn" id="waterMinusBtn" type="button" aria-label="Remove water glass">&minus;</button>
+                      <button class="step-pill-btn step-pill-plus" id="waterPlusBtn" type="button" aria-label="Add water glass">+1</button>
+                    </div>
+                  </div>
+                </div>
+
+                <form class="inline-log-form" id="foodForm">
+                  <input type="text" id="foodName" placeholder="e.g., 2 eggs, toast & avocado" required />
+                  <select id="foodType" aria-label="Meal type">
+                    <option value="Breakfast">Breakfast</option>
+                    <option value="Lunch">Lunch</option>
+                    <option value="Snack">Snack</option>
+                    <option value="Dinner">Dinner</option>
+                  </select>
+                  <select id="foodFeel" aria-label="Meal balance">
+                    <option value="Balanced">Balanced</option>
+                    <option value="Light">Light</option>
+                    <option value="Protein-rich">Protein-rich</option>
+                    <option value="Heavy">Heavy</option>
+                  </select>
+                  <button class="btn btn-primary btn-sm" id="foodSubmitBtn" type="submit">+ Add Meal</button>
+                  <button class="btn btn-outline btn-sm" id="foodCancelEditBtn" type="button" hidden>Cancel</button>
+                </form>
+
+                <div class="log-list" id="foodLogList"></div>
+              </div>
+
+              <!-- MOVEMENT PANEL -->
+              <div class="pillar-pane" id="pane-movement">
+                <div class="pane-top">
+                  <div>
+                    <h3 class="pillar-title">Movement & Steps</h3>
+                    <p class="pane-desc">A gentle 15-minute walk after meals counts big.</p>
+                  </div>
+                  <div class="water-widget">
+                    <span class="water-label">Steps: <strong id="stepsCountText">0</strong> / <span id="stepsGoalText">7000</span></span>
+                    <div class="water-btns">
+                      <button class="step-pill-btn" id="stepsMinusBtn" type="button">&minus;500</button>
+                      <button class="step-pill-btn step-pill-plus" id="stepsPlusBtn" type="button">+1000</button>
+                    </div>
+                  </div>
+                </div>
+
+                <form class="inline-log-form" id="movementForm">
+                  <input type="text" id="moveName" placeholder="e.g., Evening park walk or yoga" required />
+                  <input type="number" id="moveMinutes" min="1" max="360" placeholder="Mins" value="25" required class="input-short" />
+                  <select id="moveIntensity" aria-label="Intensity">
+                    <option value="Easy">Easy</option>
+                    <option value="Moderate" selected>Moderate</option>
+                    <option value="Active">Active</option>
+                  </select>
+                  <button class="btn btn-primary btn-sm" id="moveSubmitBtn" type="submit">+ Add Activity</button>
+                  <button class="btn btn-outline btn-sm" id="moveCancelEditBtn" type="button" hidden>Cancel</button>
+                </form>
+
+                <div class="log-list" id="movementLogList"></div>
+              </div>
+
+              <!-- SLEEP PANEL -->
+              <div class="pillar-pane" id="pane-sleep">
+                <div class="pane-top">
+                  <div>
+                    <h3 class="pillar-title">Sleep & Recovery</h3>
+                    <p class="pane-desc">Log last night's sleep so Dr. Das adjusts today's energy tips.</p>
+                  </div>
+                  <div class="sleep-summary-badge" id="sleepSummaryBadge">Not logged yet</div>
+                </div>
+
+                <form class="sleep-form" id="sleepForm">
+                  <label class="field">
+                    <span>Bedtime</span>
+                    <input type="time" id="sleepBedtime" value="23:00" required />
+                  </label>
+                  <label class="field">
+                    <span>Wake Time</span>
+                    <input type="time" id="sleepWake" value="07:00" required />
+                  </label>
+                  <label class="field">
+                    <span>How did you wake up?</span>
+                    <select id="sleepQuality">
+                      <option value="Rested">Rested & fresh</option>
+                      <option value="Okay">Okay</option>
+                      <option value="Tired">Tired / groggy</option>
+                      <option value="Broken">Woke up often</option>
+                    </select>
+                  </label>
+                  <label class="field field-wide">
+                    <span>Quick note (optional)</span>
+                    <input type="text" id="sleepNote" placeholder="e.g., Late phone scrolling, peaceful room, caffeine after 4 PM" />
+                  </label>
+                  <div class="field-btn">
+                    <button class="btn btn-primary btn-sm" type="submit">Save Sleep Log</button>
+                  </div>
+                </form>
+
+                <div class="tip-box-cream" id="sleepCoachNote">
+                  <strong>Coach tip:</strong> Consistent sleep and wake times within 30 minutes help steady your morning energy better than sleeping in late.
+                </div>
+              </div>
+
+              <!-- SUPPLEMENTS PANEL -->
+              <div class="pillar-pane" id="pane-supplements">
+                <div class="pane-top">
+                  <div>
+                    <h3 class="pillar-title">Supplements Checklist</h3>
+                    <p class="pane-desc">Tap to mark taken today. Timings adjust automatically if your labs flag a need.</p>
+                  </div>
+                </div>
+
+                <div class="supp-checklist" id="suppChecklist"></div>
+
+                <form class="inline-log-form supp-add-form" id="suppForm">
+                  <input type="text" id="suppName" placeholder="Add supplement (e.g., Magnesium Glycinate)" required />
+                  <input type="text" id="suppDose" placeholder="Dose (e.g., 200 mg)" class="input-med" required />
+                  <select id="suppTiming" aria-label="Best timing">
+                    <option value="With Breakfast">With Breakfast</option>
+                    <option value="Empty Stomach">Empty Stomach (AM)</option>
+                    <option value="With Lunch">With Lunch</option>
+                    <option value="Evening">Evening</option>
+                    <option value="Before Bed">Before Bed</option>
+                  </select>
+                  <button class="btn btn-primary btn-sm" type="submit">+ Add</button>
+                </form>
+
+                <div class="tip-box-mint" id="suppConflictTip">
+                  <strong>Timing check:</strong> No timing clashes detected today.
+                </div>
+              </div>
+
+              <!-- 7-Day Consistency Card -->
+              <div class="weekly-card">
+                <div class="weekly-head">
+                  <h3>Your 7-Day Rhythm</h3>
+                  <span class="muted-small">Based on logs & routine checks</span>
+                </div>
+                <div class="weekly-bars" id="todayWeeklyBars"></div>
+              </div>
+            </div>
+
+            <!-- Right: Custom Routine Timeline (Driven by Medical Reports!) -->
+            <aside class="routine-panel">
+              <div class="routine-header">
+                <div>
+                  <span class="eyebrow eyebrow-emerald">CUSTOMIZED TO YOUR REPORTS</span>
+                  <h3>Today's Routine & Timings</h3>
+                </div>
+                <button class="link-blue" type="button" data-nav="records">Edit Reports</button>
+              </div>
+              <p class="routine-intro" id="routineSourceSummary">Built from your saved medical markers and supplements.</p>
+
+              <div class="timeline-list" id="routineTimeline"></div>
+
+              <!-- Embedded Live Dr. Das Coach Card on Today Page -->
+              <div class="today-drdas-card" id="todayDrDasCard">
+                <div class="tdc-head">
+                  <div class="tdc-brand">
+                    <div class="coach-avatar-xs">D</div>
+                    <div>
+                      <strong>Ask Dr. Das about today</strong>
+                      <span>Reads your meals, steps, sleep, supplements &amp; labs</span>
+                    </div>
+                  </div>
+                  <button class="link-blue link-light" type="button" data-nav="drdas">Full Chat &rarr;</button>
+                </div>
+
+                <div class="tdc-messages" id="todayChatMessages" role="log" aria-live="polite"></div>
+
+                <div class="tdc-chips">
+                  <button class="tdc-chip" type="button" data-today-ask="How am I doing today? Give me a quick check-in">Check my day</button>
+                  <button class="tdc-chip" type="button" data-today-ask="What should I eat next based on today's meals and my labs?">What to eat next?</button>
+                  <button class="tdc-chip" type="button" data-today-ask="Which supplements and routine items are still pending today?">What's pending?</button>
+                  <button class="tdc-chip" type="button" data-today-ask="How do my sleep, steps, and labs connect today?">Energy &amp; sleep tip</button>
+                </div>
+
+                <form class="tdc-form" id="todayChatForm">
+                  <input type="text" id="todayChatInput" placeholder="Ask Dr. Das anything about today or your reports..." autocomplete="off" required />
+                  <button class="btn btn-primary btn-xs" type="submit">Ask</button>
+                </form>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 3: RECORDS (Medical Vault + Smart Routine Customizer)
+    ========================================================== -->
+    <section class="view" id="view-records" aria-label="Medical Records Vault">
+      <div class="app-band">
+        <div class="container">
+          <div class="app-header-row">
+            <div>
+              <span class="eyebrow">MEDICAL RECORDS VAULT</span>
+              <h1 class="app-title">Your Reports & Lab Markers</h1>
+              <p class="app-subtitle">Store reports once — Heal Track turns them into plain-English guidance and updates your daily timings automatically.</p>
+            </div>
+            <div class="btn-row wrap">
+              <button class="btn btn-outline btn-sm btn-print-trigger" type="button" data-open-doctor-summary>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                Print Doctor Summary
+              </button>
+              <button class="btn btn-primary btn-sm" type="button" data-ask="Review my latest lab reports">Ask Dr. Das to Explain My Labs</button>
+            </div>
+          </div>
+
+          <div class="records-top-grid">
+            <!-- Upload Report File Card -->
+            <div class="panel-card">
+              <h3>Upload a Report File</h3>
+              <p class="pane-desc">Attach a PDF, image, or text report for safekeeping right in your browser (recommended under 2 MB per file).</p>
+              <label class="dropzone" for="reportFileInput">
+                <input type="file" id="reportFileInput" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv" hidden />
+                <div class="dropzone-icon">&#8593;</div>
+                <strong>Click to choose a report file</strong>
+                <span>PDF, JPG, PNG, TXT or CSV &bull; stays strictly on this device</span>
+              </label>
+              <form class="report-meta-form" id="reportMetaForm" hidden>
+                <div class="selected-file-pill" id="selectedFileLabel">No file selected</div>
+                <div class="two-input-row">
+                  <input type="text" id="reportTitleInput" placeholder="Report name (e.g., Annual Blood Panel)" required />
+                  <input type="date" id="reportDateInput" required />
+                </div>
+                <input type="text" id="reportNotesInput" placeholder="Optional note (lab name, doctor comment)" />
+                <div class="btn-row">
+                  <button class="btn btn-primary btn-sm" type="submit">Save to Vault</button>
+                  <button class="btn btn-outline btn-sm" type="button" id="cancelUploadBtn">Cancel</button>
+                </div>
+              </form>
+              <p class="upload-warning" id="uploadFeedback"></p>
+            </div>
+
+            <!-- Add Lab Biomarker Card -->
+            <div class="panel-card">
+              <h3>Add a Lab Value (Updates Your Routine)</h3>
+              <p class="pane-desc">Enter key numbers from your blood test so Heal Track immediately customizes food, supplements, and timings.</p>
+              <form class="marker-form" id="markerForm">
+                <label class="field">
+                  <span>Lab Marker</span>
+                  <select id="markerPreset" required></select>
+                </label>
+                <label class="field" id="customMarkerWrap" hidden>
+                  <span>Custom Name</span>
+                  <input type="text" id="customMarkerName" placeholder="e.g., Magnesium" />
+                </label>
+                <div class="two-input-row">
+                  <label class="field">
+                    <span>Your Value</span>
+                    <input type="number" step="0.1" id="markerValue" placeholder="e.g., 19" required />
+                  </label>
+                  <label class="field">
+                    <span>Unit</span>
+                    <input type="text" id="markerUnit" readonly />
+                  </label>
+                </div>
+                <label class="field">
+                  <span>Test Date</span>
+                  <input type="date" id="markerDate" required />
+                </label>
+                <div class="btn-row">
+                  <button class="btn btn-primary btn-sm full-width" id="markerSubmitBtn" type="submit">Save Marker &amp; Update Today's Plan</button>
+                  <button class="btn btn-outline btn-sm" id="markerCancelEditBtn" type="button" hidden>Cancel</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Active Lab Markers Dashboard -->
+          <div class="records-section">
+            <div class="section-inline-head">
+              <div>
+                <h2>Key Lab Markers & Plain-English Meaning</h2>
+                <p class="pane-desc">Every flagged marker automatically creates a food, movement, or timing card inside your <strong>Today</strong> tab.</p>
+              </div>
+              <div class="status-legend">
+                <span class="badge-status status-optimal">Optimal</span>
+                <span class="badge-status status-watch">Watch</span>
+                <span class="badge-status status-low">Low</span>
+                <span class="badge-status status-high">High</span>
+              </div>
+            </div>
+            <div class="markers-grid" id="markersGrid"></div>
+          </div>
+
+          <!-- Customization Rules Active Preview -->
+          <div class="customization-dark-box">
+            <div class="custom-dark-head">
+              <div>
+                <span class="eyebrow eyebrow-dark">AUTOMATIC CUSTOMIZATION ENGINE</span>
+                <h2 class="text-white">How your reports shape your routine right now</h2>
+              </div>
+              <button class="btn btn-primary btn-sm" type="button" data-nav="today">View in Today's Plan</button>
+            </div>
+            <div class="custom-rules-grid" id="activeCustomRulesGrid"></div>
+          </div>
+
+          <!-- Saved Documents Vault -->
+          <div class="records-section">
+            <div class="section-inline-head">
+              <div>
+                <h2>Saved Report Files</h2>
+                <p class="pane-desc">Your uploaded PDFs, photos, and text notes stored securely on this device.</p>
+              </div>
+            </div>
+            <div class="docs-grid" id="docsVaultGrid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 4: DR. DAS (Dedicated Friendly Everyday Coach Chat)
+    ========================================================== -->
+    <section class="view view-drdas" id="view-drdas" aria-label="Chat with Dr. Das">
+      <div class="drdas-workspace-bg">
+        <div class="container drdas-workspace">
+          <!-- Left Live Context Rail -->
+          <aside class="drdas-rail">
+            <div class="rail-brand">
+              <div class="coach-avatar-md">D</div>
+              <div>
+                <h2>Dr. Das</h2>
+                <p><span class="status-dot"></span> Friendly everyday coach</p>
+              </div>
+            </div>
+            <p class="rail-note">Every reply checks your live Heal Track logs and saved lab values so you never have to repeat yourself.</p>
+
+            <div class="rail-section">
+              <p class="rail-label">LIVE CONTEXT ACTIVE</p>
+              <div class="rail-context-list" id="chatContextList"></div>
+            </div>
+
+            <div class="rail-section">
+              <p class="rail-label">QUICK COACHING PROMPTS</p>
+              <div class="rail-prompts">
+                <button class="topic-chip-sm" type="button" data-chat-prompt="Review my latest lab reports">Review my lab reports</button>
+                <button class="topic-chip-sm" type="button" data-chat-prompt="When should I take my supplements today?">Supplement timings</button>
+                <button class="topic-chip-sm" type="button" data-chat-prompt="What should I eat today based on my reports?">What should I eat?</button>
+                <button class="topic-chip-sm" type="button" data-chat-prompt="Check my supplement timing conflicts">Check timing conflicts</button>
+                <button class="topic-chip-sm" type="button" data-chat-prompt="I feel low energy right now">I feel low energy</button>
+                <button class="topic-chip-sm" type="button" data-chat-prompt="Give me a quick 15-minute movement idea">Quick movement idea</button>
+                <button class="topic-chip-sm" type="button" data-chat-prompt="Help me sleep better tonight">Better sleep tonight</button>
+              </div>
+            </div>
+
+            <button class="btn-rail-clear" id="clearChatBtn" type="button">Clear Conversation</button>
+          </aside>
+
+          <!-- Main Messaging Window -->
+          <div class="chat-shell">
+            <div class="chat-topbar">
+              <div class="chat-top-left">
+                <div class="coach-avatar-sm">D</div>
+                <div>
+                  <strong>Dr. Das</strong>
+                  <span id="chatStatusText">Reading today's logs & active reports</span>
+                </div>
+              </div>
+              <div class="chat-mode-pill" id="chatModePill">Guest Preview (Not Saved)</div>
+            </div>
+
+            <div class="chat-messages" id="chatMessages" role="log" aria-live="polite"></div>
+
+            <form class="chat-input-bar" id="chatForm">
+              <input type="text" id="chatInput" placeholder="Ask Dr. Das about food, sleep, walks, supplements, or labs..." autocomplete="off" required />
+              <button class="btn btn-primary btn-send" type="submit" aria-label="Send message">
+                <span>Send</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              </button>
+            </form>
+            <div class="chat-disclaimer">
+              Dr. Das shares friendly wellness guidance based on your Heal Track entries — not a medical diagnosis or emergency service.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Clean Dark Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <div class="brand brand-dark">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
+              <rect width="32" height="32" rx="10" fill="#1463FF"/>
+              <path d="M16 23.2s-6.8-4.2-6.8-9.3c0-2.4 1.8-4.2 4-4.2 1.3 0 2.3.7 2.8 1.7.5-1 1.5-1.7 2.8-1.7 2.2 0 4 1.8 4 4.2 0 5.1-6.8 9.3-6.8 9.3Z" fill="#FFFFFF" fill-opacity="0.96"/>
+              <path d="M10.5 15.8h3l1.3-2.6 2 5 1.5-2.4h3.2" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="brand-name text-white">Heal <span>Track</span></span>
+        </div>
+        <p>Your calm personal health manager — food, movement, sleep, supplements, medical records &amp; Dr. Das in one place.</p>
+      </div>
+
+      <div class="footer-links">
+        <button type="button" data-nav="home">Home</button>
+        <button type="button" data-nav="today">Today</button>
+        <button type="button" data-nav="records">Records</button>
+        <button type="button" data-nav="drdas">Dr. Das</button>
+      </div>
+
+      <div class="footer-disclaimer">
+        <strong>Medical &amp; Privacy Notice:</strong> Heal Track stores your data strictly inside your browser on this device. Dr. Das provides friendly educational &amp; habit guidance only — it does not diagnose, treat, or replace a licensed doctor. For emergencies, contact your local medical services immediately.
+      </div>
+    </div>
+  </footer>
+
+  <!-- Mobile Bottom Navigation (Dr. Das elevated!) -->
+  <nav class="mobile-nav" aria-label="Mobile Navigation">
+    <button class="mobile-nav-btn active" data-nav="home" type="button">Home</button>
+    <button class="mobile-nav-btn" data-nav="today" type="button">Today</button>
+    <button class="mobile-nav-btn" data-nav="records" type="button">Records</button>
+    <button class="mobile-nav-btn mobile-nav-drdas" data-nav="drdas" type="button">Dr. Das</button>
+  </nav>
+
+  <!-- Settings & Data Backup Modal -->
+  <div class="modal-backdrop" id="settingsModal" hidden role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="settingsTitle">Profile, Goals &amp; Backup</h2>
+        <button class="modal-close" id="closeSettingsBtn" type="button" aria-label="Close settings">&times;</button>
+      </div>
+
+      <div class="account-status-card" id="accountStatusCard"></div>
+
+      <form id="settingsForm" class="settings-form">
+        <label class="field">
+          <span>Your First Name (so Dr. Das greets you warmly)</span>
+          <input type="text" id="settingName" placeholder="e.g., Krishna" />
+        </label>
+
+        <div class="profile-subhead">
+          <strong>Your Body &amp; Lifestyle Profile</strong>
+          <span>Used to personalize your daily routine &amp; Doctor Summary</span>
+        </div>
+
+        <div class="three-input-row">
+          <label class="field">
+            <span>Weight (kg)</span>
+            <input type="number" id="settingWeight" min="20" max="300" step="0.5" placeholder="e.g., 72" />
+          </label>
+          <label class="field">
+            <span>Height (cm)</span>
+            <input type="number" id="settingHeight" min="100" max="250" step="1" placeholder="e.g., 172" />
+          </label>
+          <label class="field">
+            <span>Age (years)</span>
+            <input type="number" id="settingAge" min="10" max="110" placeholder="e.g., 32" />
+          </label>
+        </div>
+
+        <div class="bmi-live-preview" id="bmiLivePreview" hidden></div>
+
+        <div class="two-input-row">
+          <label class="field">
+            <span>Activity Level</span>
+            <select id="settingActivity">
+              <option value="Sedentary">Mostly sitting / desk job</option>
+              <option value="Lightly Active">Lightly active (walks / light movement)</option>
+              <option value="Moderately Active">Moderately active (3–4x/wk)</option>
+              <option value="Very Active">Very active (daily workouts)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Main Health Goal</span>
+            <select id="settingGoal">
+              <option value="More Energy">More steady energy</option>
+              <option value="Weight Balance">Gentle weight balance</option>
+              <option value="Better Sleep">Better sleep &amp; calm</option>
+              <option value="Build Strength">Build strength &amp; stamina</option>
+              <option value="Maintain Wellness">Maintain daily wellness</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Dietary Preference</span>
+          <select id="settingDiet">
+            <option value="Balanced / No restriction">Balanced / No restriction</option>
+            <option value="Vegetarian">Vegetarian</option>
+            <option value="Eggetarian">Eggetarian (veg + eggs)</option>
+            <option value="Non-Vegetarian">Non-Vegetarian</option>
+            <option value="Vegan">Vegan</option>
+          </select>
+        </label>
+
+        <div class="profile-subhead">
+          <strong>Daily Streak Goals</strong>
+          <button class="link-blue" id="applySmartGoalsBtn" type="button">Auto-suggest from weight &amp; activity</button>
+        </div>
+
+        <div class="three-input-row">
+          <label class="field">
+            <span>Water Goal (glasses)</span>
+            <input type="number" id="settingWater" min="4" max="20" value="8" />
+          </label>
+          <label class="field">
+            <span>Step Goal</span>
+            <input type="number" id="settingSteps" min="1000" max="30000" step="500" value="7000" />
+          </label>
+          <label class="field">
+            <span>Sleep Goal (hrs)</span>
+            <input type="number" id="settingSleep" min="5" max="12" step="0.5" value="7.5" />
+          </label>
+        </div>
+        <button class="btn btn-primary btn-sm" type="submit">Save Profile &amp; Update Routine</button>
+      </form>
+
+      <div class="modal-divider"></div>
+
+      <div class="backup-section">
+        <h3>Your Private Data</h3>
+        <p class="pane-desc">Everything stays inside this browser. Export a backup copy before clearing browser history or switching devices.</p>
+        <div class="btn-row wrap">
+          <button class="btn btn-outline btn-sm" id="exportDataBtn" type="button">Export JSON Backup</button>
+          <label class="btn btn-outline btn-sm file-btn">
+            Import Backup
+            <input type="file" id="importDataInput" accept=".json" hidden />
+          </label>
+        </div>
+        <div class="danger-zone">
+          <button class="btn-text-muted" id="resetSampleBtn" type="button">Restore Sample Data</button>
+          <button class="btn-text-danger" id="clearAllDataBtn" type="button">Clear All Data (Start Fresh)</button>
+        </div>
+      </div>
+
+      <div class="modal-note">
+        <strong>About Accounts &amp; Dr. Das (V1):</strong> Accounts and saved health logs stay strictly inside this browser on your device — guest sessions are never saved. Dr. Das runs 100% locally offline with no API key or monthly fee needed.
+      </div>
+    </div>
+  </div>
+
+  <!-- Sign In / Create Account Modal -->
+  <div class="modal-backdrop" id="authModal" hidden role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-card modal-auth">
+      <div class="modal-head">
+        <div>
+          <h2 id="authModalTitle">Sign in to Heal Track</h2>
+          <p class="auth-sub">Save your daily movement, food, sleep, supplements &amp; reports.</p>
+        </div>
+        <button class="modal-close" id="closeAuthBtn" type="button" aria-label="Close sign in">&times;</button>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button class="auth-tab active" data-auth-tab="signin" type="button" role="tab">Sign In</button>
+        <button class="auth-tab" data-auth-tab="signup" type="button" role="tab">Create Account</button>
+      </div>
+
+      <div class="auth-error" id="authError" hidden></div>
+
+      <!-- Sign In Form -->
+      <form id="signInForm" class="settings-form">
+        <label class="field">
+          <span>Email Address</span>
+          <input type="text" id="signInEmail" inputmode="email" list="signInEmailList" placeholder="name@gmail.com" autocomplete="email" required />
+          <datalist id="signInEmailList"></datalist>
+          <button class="email-suggest-chip" id="signInEmailSuggest" type="button" hidden></button>
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <div class="password-wrap">
+            <input type="password" id="signInPassword" placeholder="Enter your password" autocomplete="current-password" required />
+            <button class="pw-toggle-btn" type="button" data-toggle-pw="signInPassword" aria-label="Show password" aria-pressed="false"></button>
+          </div>
+        </label>
+        <button class="btn btn-primary full-width" type="submit">Sign In</button>
+      </form>
+
+      <!-- Create Account Form -->
+      <form id="signUpForm" class="settings-form" hidden>
+        <label class="field">
+          <span>First Name</span>
+          <input type="text" id="signUpName" placeholder="e.g., Krishna" autocomplete="given-name" required />
+        </label>
+        <label class="field">
+          <span>Email Address</span>
+          <input type="text" id="signUpEmail" inputmode="email" list="signUpEmailList" placeholder="name@gmail.com" autocomplete="email" required />
+          <datalist id="signUpEmailList"></datalist>
+          <button class="email-suggest-chip" id="signUpEmailSuggest" type="button" hidden></button>
+        </label>
+        <div class="two-input-row">
+          <label class="field">
+            <span>Password</span>
+            <div class="password-wrap">
+              <input type="password" id="signUpPassword" placeholder="Min 6 characters" minlength="6" autocomplete="new-password" required />
+              <button class="pw-toggle-btn" type="button" data-toggle-pw="signUpPassword" aria-label="Show password" aria-pressed="false"></button>
+            </div>
+          </label>
+          <label class="field">
+            <span>Confirm Password</span>
+            <div class="password-wrap">
+              <input type="password" id="signUpConfirm" placeholder="Repeat password" minlength="6" autocomplete="new-password" required />
+              <button class="pw-toggle-btn" type="button" data-toggle-pw="signUpConfirm" aria-label="Show confirm password" aria-pressed="false"></button>
+            </div>
+          </label>
+        </div>
+        <label class="auth-check">
+          <input type="checkbox" id="signUpSample" />
+          <span>Start with a sample lab report &amp; example logs to explore</span>
+        </label>
+        <button class="btn btn-primary full-width" type="submit">Create Free Account</button>
+      </form>
+
+      <div class="modal-note auth-note">
+        <strong>Privacy Note (V1):</strong> Without signing in, nothing is saved. Accounts you create here are stored locally on <strong>this browser/device</strong> (using hashed passwords) — not on any external server.
+      </div>
+    </div>
+  </div>
+
+  <!-- Printable 1-Page Doctor Visit Summary Modal -->
+  <div class="modal-backdrop" id="doctorSummaryModal" hidden role="dialog" aria-modal="true" aria-labelledby="docSumModalTitle">
+    <div class="modal-card modal-print-wrap">
+      <div class="modal-head no-print">
+        <div>
+          <h2 id="docSumModalTitle">Doctor Visit Summary (1-Page Sheet)</h2>
+          <p class="auth-sub">Review or add a quick note below, then click Print / Save as PDF.</p>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary btn-sm" id="printSummaryBtn" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            Print / Save as PDF
+          </button>
+          <button class="modal-close" id="closeDoctorSummaryBtn" type="button" aria-label="Close summary">&times;</button>
+        </div>
+      </div>
+
+      <div id="doctorSummarySheet" class="doctor-sheet"></div>
+    </div>
+  </div>
+
+  <!-- File Preview Modal -->
+  <div class="modal-backdrop" id="previewModal" hidden role="dialog" aria-modal="true" aria-labelledby="previewTitle">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <h2 id="previewTitle">Report Preview</h2>
+        <button class="modal-close" id="closePreviewBtn" type="button" aria-label="Close preview">&times;</button>
+      </div>
+      <div id="previewContent" class="preview-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
