@@ -1,85 +1,92 @@
 /* =========================================================
-   Heal Track — Personal Health Manager (V1.5)
-   Device-Only Preview (V1): local-first browser storage,
-   Smart Routine Customization Engine, 1-Tap Quick Logging,
-   and Dr. Das — AI Wellness Guide (Not a doctor).
+   Heal Track — Personal Health Tracker (V1 Device-Only Preview)
+   - Local-only profiles (no passwords, no cloud server)
+   - Honest empty states (zero fake starter data)
+   - Real URL routing (/, /today, /records, /chat) + file:// fallback
+   - Manual lab values with source notes & editable lab ranges
+   - Daily browser notification reminders & backup nudges
+   - Maya: rule-based wellness guide (not a doctor, no cloud AI yet)
    ========================================================= */
 
 (() => {
   "use strict";
 
-  const ACCOUNTS_KEY = "heal_track_accounts_v1";
-  const SESSION_KEY = "heal_track_session_v1";
-  const USER_DATA_PREFIX = "heal_track_user_";
+  const PROFILES_KEY = "heal_track_profiles_v1";
+  const ACTIVE_PROFILE_KEY = "heal_track_active_profile_v1";
+  const PROFILE_DATA_PREFIX = "heal_track_profile_data_";
+  const INLINE_DISCLAIMER = "General info, not medical advice. Confirm with your doctor.";
 
-  function normalizeEmail(email) {
-    return String(email || "").trim().toLowerCase();
-  }
-  function userDataKey(email) {
-    return USER_DATA_PREFIX + encodeURIComponent(normalizeEmail(email));
-  }
-  function getAccounts() {
-    try {
-      const raw = localStorage.getItem(ACCOUNTS_KEY);
-      return raw ? JSON.parse(raw) : {};
-    } catch {
-      return {};
+  // Route map (real paths on http/https; hash fallback on file://)
+  const ROUTES = {
+    home: "/",
+    today: "/today",
+    records: "/records",
+    chat: "/chat"
+  };
+  const IS_FILE_PROTOCOL = window.location.protocol === "file:";
+
+  function viewFromLocation() {
+    if (IS_FILE_PROTOCOL) {
+      const h = (window.location.hash || "").replace(/^#\/?/, "").trim().toLowerCase();
+      return ROUTES[h] ? h : "home";
     }
-  }
-  function saveAccounts(accounts) {
-    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
-  }
-  function generateSalt() {
-    if (window.crypto && crypto.getRandomValues) {
-      const arr = new Uint8Array(16);
-      crypto.getRandomValues(arr);
-      return Array.from(arr).map((b) => b.toString(16).padStart(2, "0")).join("");
-    }
-    return `${Date.now().toString(16)}${Math.random().toString(16).slice(2)}`;
-  }
-  async function hashPassword(password, salt) {
-    const input = `${salt}:${password}`;
-    if (window.crypto && crypto.subtle && window.TextEncoder) {
-      const data = new TextEncoder().encode(input);
-      const buf = await crypto.subtle.digest("SHA-256", data);
-      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
-    }
-    // Lightweight fallback only for environments where Web Crypto is unavailable
-    let h1 = 0xdeadbeef ^ input.length;
-    let h2 = 0x41c6ce57 ^ input.length;
-    for (let i = 0; i < input.length; i++) {
-      const ch = input.charCodeAt(i);
-      h1 = Math.imul(h1 ^ ch, 2654435761);
-      h2 = Math.imul(h2 ^ ch, 1597334677);
-    }
-    return `fb_${(h1 >>> 0).toString(16)}${(h2 >>> 0).toString(16)}`;
-  }
-  function getCurrentSessionEmail() {
-    try {
-      const raw = localStorage.getItem(SESSION_KEY);
-      if (!raw) return null;
-      const parsed = JSON.parse(raw);
-      return parsed && parsed.email ? normalizeEmail(parsed.email) : null;
-    } catch {
-      return null;
-    }
-  }
-  function setSessionEmail(email) {
-    if (email) {
-      localStorage.setItem(SESSION_KEY, JSON.stringify({ email: normalizeEmail(email) }));
-    } else {
-      localStorage.removeItem(SESSION_KEY);
-    }
+    const p = (window.location.pathname || "/").replace(/\/+$/, "").toLowerCase() || "/";
+    if (p === "/today") return "today";
+    if (p === "/records") return "records";
+    if (p === "/chat") return "chat";
+    return "home";
   }
 
-  // Fixed Pillar Metadata (reused consistently across the app)
+  function pushRoute(viewName, replace = false) {
+    const path = ROUTES[viewName] || "/";
+    if (IS_FILE_PROTOCOL) {
+      const targetHash = viewName === "home" ? "#/" : `#/${viewName}`;
+      if (window.location.hash !== targetHash) {
+        if (replace) window.history.replaceState({ view: viewName }, "", targetHash);
+        else window.history.pushState({ view: viewName }, "", targetHash);
+      }
+      return;
+    }
+    try {
+      if (window.location.pathname !== path) {
+        if (replace) window.history.replaceState({ view: viewName }, "", path);
+        else window.history.pushState({ view: viewName }, "", path);
+      }
+    } catch { /* ignore history restrictions */ }
+  }
+
+  // Local-Only Profiles (NO passwords — honest device-only storage)
+  function getProfiles() {
+    try {
+      const raw = localStorage.getItem(PROFILES_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  }
+  function saveProfiles(list) {
+    try { localStorage.setItem(PROFILES_KEY, JSON.stringify(list)); } catch { /* ignore */ }
+  }
+  function getActiveProfileId() {
+    try { return localStorage.getItem(ACTIVE_PROFILE_KEY) || null; } catch { return null; }
+  }
+  function setActiveProfileId(id) {
+    try {
+      if (id) localStorage.setItem(ACTIVE_PROFILE_KEY, id);
+      else localStorage.removeItem(ACTIVE_PROFILE_KEY);
+    } catch { /* ignore */ }
+  }
+  function profileDataKey(id) {
+    return `${PROFILE_DATA_PREFIX}${id}`;
+  }
+
   const PILLARS = {
     food: {
       id: "food",
       label: "Food",
       color: "#EA580C",
       soft: "#FFF4ED",
-      desc: "Log simple meals & water so your energy stays steady.",
+      desc: "Log simple meals and water to track your daily rhythm.",
       icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>`
     },
     movement: {
@@ -87,7 +94,7 @@
       label: "Movement",
       color: "#1463FF",
       soft: "#EFF6FF",
-      desc: "Walks, stretching, workouts & daily steps — every bit adds up.",
+      desc: "Walks, stretching, workouts & steps — every bit counts.",
       icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>`
     },
     sleep: {
@@ -95,7 +102,7 @@
       label: "Sleep",
       color: "#6366F1",
       soft: "#EEF2FF",
-      desc: "Bedtime, wake time & how rested you actually feel.",
+      desc: "Bedtime, wake time & how rested you felt.",
       icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`
     },
     supplements: {
@@ -103,12 +110,11 @@
       label: "Supplements",
       color: "#10B981",
       soft: "#EBF9F4",
-      desc: "Daily checklist synced to your lab reports & food timings.",
+      desc: "Track what you take and note timing questions for your doctor.",
       icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>`
     }
   };
 
-  // 1-Tap Quick Movement Presets
   const QUICK_MOVE_PRESETS = [
     { name: "10 min walk", minutes: 10, intensity: "Easy", label: "10 min walk" },
     { name: "20 min walk", minutes: 20, intensity: "Moderate", label: "20 min walk" },
@@ -117,7 +123,7 @@
     { name: "30 min workout", minutes: 30, intensity: "Active", label: "30 min workout" }
   ];
 
-  // Common Lab Biomarker Presets with General Reference Ranges & Plain-English Customization Rules
+  // Common Lab Markers with explicit public sources (always marked as GENERAL guides; editable by user)
   const MARKER_PRESETS = {
     vitamin_d: {
       key: "vitamin_d",
@@ -126,19 +132,20 @@
       low: 30,
       high: 100,
       refText: "30 – 100 ng/mL",
+      source: "General adult guide (Endocrine Society / common labs — ranges vary by lab & doctor)",
       meanings: {
-        low: "Commonly linked to tiredness, low mood, and weaker bone/muscle recovery.",
-        optimal: "Healthy range — keep up your daylight and balanced meals.",
-        high: "Above typical range — worth reviewing your supplement dose with a doctor."
+        low: "Below this reference range. Low Vitamin D is often discussed in relation to fatigue or bone health.",
+        optimal: "Inside this reference range.",
+        high: "Above this reference range — worth checking with your doctor if taking supplements."
       },
       routineLow: {
-        time: "8:30 AM",
-        tag: "Lab Priority",
+        time: "With meal",
+        tag: "General Note",
         pillar: "supplements",
-        title: "Take Vitamin D3 with a meal containing healthy fat",
-        why: "Your Vitamin D is low — taking it with eggs, nuts, ghee, or yogurt helps your body absorb it much better. Add 15 min morning sunlight."
+        title: "Discuss Vitamin D meal pairing with your doctor",
+        why: "You entered a value below range. People commonly ask their doctor about taking Vitamin D3 with a meal containing healthy fat and brief morning daylight."
       },
-      foodTipLow: "Include egg yolks, fatty fish, fortified milk, mushrooms, and a spoon of healthy fats at breakfast or lunch."
+      foodTipLow: "Common dietary sources include egg yolks, fatty fish, fortified milk, and mushrooms."
     },
     vitamin_b12: {
       key: "vitamin_b12",
@@ -147,19 +154,20 @@
       low: 300,
       high: 900,
       refText: "300 – 900 pg/mL",
+      source: "General adult guide (NIH ODS / common lab cutoffs — check your lab printout)",
       meanings: {
-        low: "Can contribute to sluggish energy, brain fog, or tingling in hands/feet.",
-        optimal: "Solid energy & nerve support range.",
-        high: "Elevated — often from recent B12 supplements; mention it at your next checkup."
+        low: "Below this reference range. Low B12 is commonly reviewed when energy feels low.",
+        optimal: "Inside this reference range.",
+        high: "Above this reference range — often seen after recent B12 supplements; mention to your doctor."
       },
       routineLow: {
-        time: "9:00 AM",
-        tag: "Energy Timing",
+        time: "Morning",
+        tag: "General Note",
         pillar: "supplements",
-        title: "Take Vitamin B12 in the morning after breakfast",
-        why: "Your B12 is below ideal — morning timing supports daytime energy and avoids feeling wired at night."
+        title: "Review B12 timing with your doctor or pharmacist",
+        why: "You entered a value below range. If prescribed B12, many people prefer morning timing."
       },
-      foodTipLow: "Focus on dairy, curd, eggs, fish, paneer, or B12-fortified cereals/plant milk."
+      foodTipLow: "Common sources include dairy, curd, eggs, fish, paneer, or B12-fortified foods."
     },
     ferritin: {
       key: "ferritin",
@@ -167,20 +175,21 @@
       unit: "ng/mL",
       low: 40,
       high: 150,
-      refText: "40 – 150 ng/mL (general)",
+      refText: "40 – 150 ng/mL",
+      source: "General adult guide (varies widely by sex, age & lab — use your lab's range)",
       meanings: {
-        low: "Low iron stores can make walks feel harder and leave you tired faster.",
-        optimal: "Good iron reserves for steady daily stamina.",
-        high: "Higher than typical — skip extra iron pills unless your doctor specifically asked."
+        low: "Below this reference range. Low iron stores are commonly linked with reduced stamina.",
+        optimal: "Inside this reference range.",
+        high: "Above this reference range — avoid starting extra iron unless advised by your doctor."
       },
       routineLow: {
-        time: "11:00 AM",
-        tag: "Absorption Rule",
+        time: "Mid-day",
+        tag: "General Note",
         pillar: "food",
-        title: "Pair iron foods with Vitamin C — away from tea/coffee",
-        why: "Your ferritin looks low. Keep tea, coffee, and milk at least 1 hour away from iron-rich meals or supplements."
+        title: "Note spacing between iron and tea/coffee",
+        why: "You entered a value below range. Tea/coffee can reduce iron absorption — ask your doctor how to space meals or supplements."
       },
-      foodTipLow: "Add spinach, lentils/dal, chickpeas, beets, or lean meat paired with lemon juice, orange, or amla."
+      foodTipLow: "Common sources: lentils/dal, spinach, chickpeas, beets, or lean meat alongside citrus."
     },
     hba1c: {
       key: "hba1c",
@@ -190,20 +199,21 @@
       high: 5.6,
       watchHigh: 6.4,
       refText: "< 5.7% typical",
+      source: "General adult guide (ADA Standards of Care)",
       meanings: {
-        low: "Unusually low — double check with your doctor if you feel dizzy or shaky.",
-        optimal: "Steady average blood sugar balance.",
-        watch: "Borderline watch zone — gentle post-meal walks & fiber make a big difference.",
-        high: "Elevated average blood sugar — great reason to share with your doctor & tighten meal rhythm."
+        low: "Below this reference range — check with your doctor if you feel dizzy or shaky.",
+        optimal: "Inside this reference range.",
+        watch: "In the general borderline zone (5.7%–6.4%). Good to discuss with your doctor.",
+        high: "Above the general guide (>6.4%). Please review directly with your doctor."
       },
       routineHigh: {
-        time: "1:45 PM",
-        tag: "Sugar Steady",
+        time: "After meal",
+        tag: "General Note",
         pillar: "movement",
-        title: "Take a calm 15-min walk after your biggest meal",
-        why: "Your HbA1c is worth supporting — light walking right after lunch or dinner smooths blood sugar spikes naturally."
+        title: "Consider a gentle 10–15 min walk after meals",
+        why: "Light post-meal movement is a common everyday habit to discuss alongside blood sugar goals."
       },
-      foodTipHigh: "Start meals with veggies/salad and protein before carbs; skip sugary drinks on an empty stomach."
+      foodTipHigh: "Common strategies include eating fiber/veggies and protein before refined carbs."
     },
     fasting_glucose: {
       key: "fasting_glucose",
@@ -213,20 +223,21 @@
       high: 99,
       watchHigh: 125,
       refText: "70 – 99 mg/dL",
+      source: "General adult guide (ADA Standards of Care)",
       meanings: {
-        low: "On the low side — eat regular balanced meals and check with a doctor if symptomatic.",
-        optimal: "Healthy fasting glucose level.",
-        watch: "Slightly above ideal — better sleep and lighter late dinners often help.",
-        high: "High fasting glucose — pair Heal Track habits with guidance from your doctor."
+        low: "Below this reference range — consult your doctor if symptomatic.",
+        optimal: "Inside this reference range.",
+        watch: "In the general borderline zone (100–125 mg/dL). Discuss with your doctor.",
+        high: "Above this reference range — please review directly with your doctor."
       },
       routineHigh: {
-        time: "8:00 PM",
-        tag: "Evening Habit",
+        time: "Evening",
+        tag: "General Note",
         pillar: "food",
-        title: "Keep dinner lighter & finish 2–3 hrs before bed",
-        why: "Finishing dinner earlier helps calm overnight blood sugar for steadier morning numbers."
+        title: "Notice dinner timing & portion comfort",
+        why: "Finishing dinner 2–3 hours before sleep is a general habit many people track alongside glucose."
       },
-      foodTipHigh: "Aim for protein + fiber at dinner (dal, veggies, tofu, eggs, grilled fish) and lighter refined carbs."
+      foodTipHigh: "Common approach: balanced protein, vegetables, and moderate refined carbs at dinner."
     },
     tsh: {
       key: "tsh",
@@ -235,19 +246,20 @@
       low: 0.4,
       high: 4.0,
       refText: "0.4 – 4.0 mIU/L",
+      source: "General adult guide (American Thyroid Association / common labs — verify lab range)",
       meanings: {
-        low: "Below typical range — can sometimes feel like restlessness; confirm with your doctor.",
-        optimal: "Typical balanced thyroid range.",
-        high: "Above typical range — can contribute to sluggishness or weight changes; follow up with your doctor."
+        low: "Below this reference range — confirm with your doctor.",
+        optimal: "Inside this reference range.",
+        high: "Above this reference range — follow up with your doctor to interpret with symptoms."
       },
       routineHigh: {
-        time: "7:00 AM",
-        tag: "Timing Spacing",
+        time: "Morning",
+        tag: "General Note",
         pillar: "supplements",
-        title: "Keep morning empty-stomach meds 4 hrs away from iron/calcium",
-        why: "If your doctor prescribes thyroid medication, spacing it from supplements & coffee protects absorption."
+        title: "Ask your pharmacist about spacing thyroid meds",
+        why: "If prescribed thyroid medicine, iron/calcium supplements are commonly spaced several hours apart."
       },
-      foodTipHigh: "Focus on steady whole foods, adequate protein, and selenium sources like eggs, nuts, and seeds."
+      foodTipHigh: "Focus on steady whole foods and regular protein; review dietary questions with your doctor."
     },
     cholesterol: {
       key: "cholesterol",
@@ -257,20 +269,21 @@
       high: 199,
       watchHigh: 239,
       refText: "< 200 mg/dL",
+      source: "General adult guide (AHA / NCEP ATP III)",
       meanings: {
-        low: "On the low side — discuss with your doctor if part of an ongoing plan.",
-        optimal: "Healthy general total cholesterol range.",
-        watch: "Borderline watch zone — soluble fiber & steady walking help a lot.",
-        high: "Elevated — pair daily walks, fiber, and heart-smart fats with a doctor checkup."
+        low: "Below this general guide — discuss with your doctor if part of ongoing care.",
+        optimal: "Inside this general guide.",
+        watch: "In the general borderline zone (200–239 mg/dL). Discuss with your doctor.",
+        high: "Above the general guide (≥240 mg/dL). Please review with your doctor."
       },
       routineHigh: {
-        time: "6:30 PM",
-        tag: "Heart Smart",
+        time: "Afternoon",
+        tag: "General Note",
         pillar: "movement",
-        title: "25–30 min brisk walk or easy cycling",
-        why: "Regular daily cardio gently supports healthier cholesterol ratios alongside oat/bean fiber."
+        title: "Aim for a steady daily walk when comfortable",
+        why: "Regular walking and soluble fiber are common heart-health topics to review with your doctor."
       },
-      foodTipHigh: "Swap fried snacks for oats, flax/chia seeds, walnuts, olive/mustard oil, and colorful veggies."
+      foodTipHigh: "Common food swaps include oats, beans, nuts, and vegetables in place of fried snacks."
     },
     hemoglobin: {
       key: "hemoglobin",
@@ -278,51 +291,46 @@
       unit: "g/dL",
       low: 12.0,
       high: 17.5,
-      refText: "12.0 – 17.5 g/dL (general)",
+      refText: "12.0 – 17.5 g/dL",
+      source: "General adult guide (WHO / varies by sex & altitude — enter your lab's range)",
       meanings: {
-        low: "Low hemoglobin can cause fatigue or shortness of breath — worth discussing with your doctor.",
-        optimal: "Healthy oxygen-carrying blood range.",
-        high: "Slightly elevated — stay hydrated and mention it at your next visit."
+        low: "Below this reference range — discuss with your doctor, especially if tired or short of breath.",
+        optimal: "Inside this reference range.",
+        high: "Above this reference range — mention at your next doctor visit."
       },
       routineLow: {
-        time: "1:00 PM",
-        tag: "Energy Fuel",
+        time: "Lunch",
+        tag: "General Note",
         pillar: "food",
-        title: "Include iron + protein + squeeze of citrus at lunch",
-        why: "Your hemoglobin is on the lower side — pairing iron-rich food with Vitamin C supports recovery."
+        title: "Track iron-rich meals alongside Vitamin C foods",
+        why: "Common general nutrition pairing to discuss with your doctor alongside hemoglobin results."
       },
-      foodTipLow: "Prioritize greens, legumes, dates, pomegranate, eggs, and citrus fruits."
+      foodTipLow: "Common sources include leafy greens, legumes, eggs, dates, and citrus fruits."
     },
     custom: {
       key: "custom",
       name: "Custom Marker",
       unit: "units",
-      low: 0,
-      high: 9999,
-      refText: "Personal tracking",
+      low: "",
+      high: "",
+      refText: "Enter your lab's range",
+      source: "Custom entry — enter the exact unit and low/high range shown on your lab report.",
       meanings: {
-        optimal: "Saved for easy personal tracking — ask Dr. Das anytime if you want help framing questions for your doctor."
+        optimal: "Saved for personal tracking."
       }
     }
   };
 
-  // Urgent red-flag symptom checker (triggers immediate safety alert banner & response)
   const EMERGENCY_REGEX = /\b(chest pain|chest tightness|heart attack|can'?t breathe|cannot breathe|shortness of breath|trouble breathing|difficulty breathing|hard to breathe|stroke|face droop\w*|slurred speech|one[- ]sided weakness|severe bleeding|heavy bleeding|unconscious|passed out|faint(?:ed|ing)?|overdose|poison\w*|anaphylaxis|swelling throat|throat swelling|tongue swelling|suicid\w*|kill myself|self[- ]harm|hurt myself|severe pain|worst headache)\b/i;
 
   function hasEmergencyRedFlag(text) {
     return EMERGENCY_REGEX.test(String(text || ""));
   }
 
-  // Helper dates
-  function todayISO() {
-    const d = new Date();
-    return formatISO(d);
-  }
+  // Date & formatting helpers
+  function todayISO() { return formatISO(new Date()); }
   function formatISO(d) {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    return `${y}-${m}-${day}`;
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   }
   function shiftDate(iso, delta) {
     const [y, m, d] = iso.split("-").map(Number);
@@ -332,15 +340,13 @@
   }
   function shortDayLabel(iso) {
     const [y, m, d] = iso.split("-").map(Number);
-    const dt = new Date(y, m - 1, d);
-    return dt.toLocaleDateString(undefined, { weekday: "short" });
+    return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: "short" });
   }
   function prettyDate(iso) {
     if (iso === todayISO()) return "Today";
     if (iso === shiftDate(todayISO(), -1)) return "Yesterday";
     const [y, m, d] = iso.split("-").map(Number);
-    const dt = new Date(y, m - 1, d);
-    return dt.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+    return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
   }
   function timeNow() {
     return new Date().toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
@@ -360,6 +366,9 @@
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#39;");
   }
+  function createId(prefix) {
+    return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  }
 
   function calcSleepHours(bedtime, wake) {
     if (!bedtime || !wake) return 0;
@@ -370,115 +379,71 @@
     return Math.round((mins / 60) * 10) / 10;
   }
 
+  // Respects user's own lab range (refLow / refHigh) when entered!
   function evaluateMarker(marker) {
     const preset = MARKER_PRESETS[marker.presetKey] || MARKER_PRESETS.custom;
-    if (preset.key === "custom") {
-      return { status: "optimal", label: "Tracked", meaning: preset.meanings.optimal, preset };
+    const hasCustomLow = marker.refLow !== "" && marker.refLow !== undefined && marker.refLow !== null && !Number.isNaN(Number(marker.refLow));
+    const hasCustomHigh = marker.refHigh !== "" && marker.refHigh !== undefined && marker.refHigh !== null && !Number.isNaN(Number(marker.refHigh));
+    const usedCustom = hasCustomLow || hasCustomHigh;
+
+    const effLow = hasCustomLow ? Number(marker.refLow) : (preset.low !== "" ? Number(preset.low) : null);
+    const effHigh = hasCustomHigh ? Number(marker.refHigh) : (preset.high !== "" ? Number(preset.high) : null);
+    const rangeLabel = usedCustom
+      ? `Your lab range: ${effLow !== null ? effLow : "—"} – ${effHigh !== null ? effHigh : "—"} ${marker.unit}`
+      : `General guide: ${preset.refText}`;
+    const sourceText = usedCustom ? "Custom range entered from your lab report" : preset.source;
+
+    if (effLow === null && effHigh === null) {
+      return { status: "optimal", label: "Tracked", meaning: "Saved for personal tracking — add your lab's range anytime to compare.", preset, rangeLabel, sourceText, usedCustom };
     }
+
     const v = Number(marker.value);
-    if (v < preset.low) {
-      return { status: "low", label: "Low", meaning: preset.meanings.low || "Below typical range.", preset };
+    if (effLow !== null && v < effLow) {
+      return {
+        status: "low",
+        label: "Below",
+        meaning: usedCustom ? `Below your lab's lower limit (${effLow} ${marker.unit}).` : (preset.meanings.low || "Below this general guide."),
+        preset, rangeLabel, sourceText, usedCustom
+      };
     }
-    if (preset.watchHigh && v > preset.high && v <= preset.watchHigh) {
-      return { status: "watch", label: "Watch", meaning: preset.meanings.watch || "Borderline range.", preset };
+    if (!usedCustom && preset.watchHigh && effHigh !== null && v > effHigh && v <= preset.watchHigh) {
+      return { status: "watch", label: "Borderline", meaning: preset.meanings.watch || "In the general borderline zone.", preset, rangeLabel, sourceText, usedCustom };
     }
-    if (preset.watchHigh && v > preset.watchHigh) {
-      return { status: "high", label: "High", meaning: preset.meanings.high || "Above typical range.", preset };
+    if (!usedCustom && preset.watchHigh && v > preset.watchHigh) {
+      return { status: "high", label: "Above", meaning: preset.meanings.high || "Above this general guide.", preset, rangeLabel, sourceText, usedCustom };
     }
-    if (v > preset.high) {
-      return { status: "high", label: "High", meaning: preset.meanings.high || "Above typical range.", preset };
+    if (effHigh !== null && v > effHigh) {
+      return {
+        status: "high",
+        label: "Above",
+        meaning: usedCustom ? `Above your lab's upper limit (${effHigh} ${marker.unit}).` : (preset.meanings.high || "Above this general guide."),
+        preset, rangeLabel, sourceText, usedCustom
+      };
     }
-    return { status: "optimal", label: "Optimal", meaning: preset.meanings.optimal || "Inside typical range.", preset };
-  }
-
-  function createId(prefix) {
-    return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-  }
-
-  // Starter Sample State (clearly marked so user can wipe & start fresh with 1 click)
-  function buildSampleState() {
-    const t = todayISO();
-    const y1 = shiftDate(t, -1);
-    const y2 = shiftDate(t, -2);
-    const y3 = shiftDate(t, -3);
-    const y4 = shiftDate(t, -4);
-    const y5 = shiftDate(t, -5);
-    const y6 = shiftDate(t, -6);
-
     return {
-      isSample: true,
-      bannerDismissed: false,
-      profile: {
-        name: "Friend",
-        weightKg: 72,
-        heightCm: 172,
-        age: 32,
-        activity: "Lightly Active",
-        goal: "More Energy",
-        diet: "Eggetarian",
-        waterGoal: 8,
-        stepGoal: 7000,
-        sleepGoal: 7.5
-      },
-      supplements: [
-        { id: "sup_d3", name: "Vitamin D3", dose: "2000 IU", timing: "With Breakfast" },
-        { id: "sup_b12", name: "Vitamin B12", dose: "500 mcg", timing: "With Breakfast" },
-        { id: "sup_omega", name: "Omega-3 Fish Oil", dose: "1000 mg", timing: "With Lunch" },
-        { id: "sup_mag", name: "Magnesium Glycinate", dose: "200 mg", timing: "Before Bed" }
-      ],
-      markers: [
-        { id: "mk_1", presetKey: "vitamin_d", name: "Vitamin D (25-OH)", value: 19, unit: "ng/mL", date: shiftDate(t, -14) },
-        { id: "mk_2", presetKey: "vitamin_b12", name: "Vitamin B12", value: 248, unit: "pg/mL", date: shiftDate(t, -14) },
-        { id: "mk_3", presetKey: "hba1c", name: "HbA1c (3-mo Sugar)", value: 5.8, unit: "%", date: shiftDate(t, -14) },
-        { id: "mk_4", presetKey: "ferritin", name: "Iron / Ferritin", value: 58, unit: "ng/mL", date: shiftDate(t, -14) }
-      ],
-      documents: [
-        {
-          id: "doc_sample_1",
-          title: "Annual Wellness Blood Panel (Sample)",
-          date: shiftDate(t, -14),
-          fileName: "sample-annual-panel.txt",
-          mimeType: "text/plain",
-          notes: "Sample starter report demonstrating how Heal Track connects labs to daily timings.",
-          textPreview: "SAMPLE LAB REPORT\nVitamin D (25-OH): 19 ng/mL [Low]\nVitamin B12: 248 pg/mL [Low]\nHbA1c: 5.8% [Watch]\nIron / Ferritin: 58 ng/mL [Optimal]\n\nTip: Upload your own PDF/image report anytime inside Records."
-        }
-      ],
-      logs: {
-        [t]: {
-          water: 5,
-          steps: 4600,
-          food: [
-            { id: "fd_1", name: "2 scrambled eggs, whole-wheat toast & berries", type: "Breakfast", feel: "Protein-rich", time: "8:20 AM" },
-            { id: "fd_2", name: "Dal tadka, brown rice, cucumber salad & curd", type: "Lunch", feel: "Balanced", time: "1:15 PM" }
-          ],
-          movement: [
-            { id: "mv_1", name: "Morning sunlight walk", minutes: 18, intensity: "Easy", time: "8:55 AM" }
-          ],
-          sleep: { bedtime: "23:45", wake: "06:30", hours: 6.8, quality: "Okay", note: "Scrolled phone a bit late" },
-          suppsTaken: ["sup_d3", "sup_b12"],
-          routineDone: ["rt_water", "rt_vitamin_d"]
-        },
-        [y1]: { water: 8, steps: 7200, food: [{ id: "f1a", name: "Oats with nuts", type: "Breakfast", feel: "Balanced", time: "8:00 AM" }, { id: "f1b", name: "Paneer wrap", type: "Lunch", feel: "Protein-rich", time: "1:00 PM" }], movement: [{ id: "m1a", name: "Evening walk", minutes: 30, intensity: "Moderate", time: "6:15 PM" }], sleep: { bedtime: "23:10", wake: "06:45", hours: 7.6, quality: "Rested", note: "" }, suppsTaken: ["sup_d3", "sup_b12", "sup_omega", "sup_mag"], routineDone: ["rt_water", "rt_vitamin_d", "rt_move"] },
-        [y2]: { water: 8, steps: 7100, food: [{ id: "f2a", name: "Idli & sambar", type: "Breakfast", feel: "Balanced", time: "8:30 AM" }], movement: [{ id: "m2a", name: "Mobility stretch", minutes: 15, intensity: "Easy", time: "7:30 AM" }], sleep: { bedtime: "23:00", wake: "06:35", hours: 7.6, quality: "Okay", note: "" }, suppsTaken: ["sup_d3", "sup_b12"], routineDone: ["rt_water"] },
-        [y3]: { water: 8, steps: 7400, food: [{ id: "f3a", name: "Smoothie bowl", type: "Breakfast", feel: "Light", time: "8:15 AM" }, { id: "f3b", name: "Grilled veggies & rice", type: "Dinner", feel: "Balanced", time: "7:45 PM" }], movement: [{ id: "m3a", name: "Park jog", minutes: 28, intensity: "Active", time: "7:00 AM" }], sleep: { bedtime: "22:50", wake: "06:40", hours: 7.8, quality: "Rested", note: "" }, suppsTaken: ["sup_d3", "sup_b12", "sup_omega", "sup_mag"], routineDone: ["rt_water", "rt_vitamin_d", "rt_move", "rt_sleep"] },
-        [y4]: { water: 4, steps: 3900, food: [{ id: "f4a", name: "Toast & tea", type: "Breakfast", feel: "Light", time: "9:00 AM" }], movement: [], sleep: { bedtime: "00:15", wake: "06:30", hours: 6.3, quality: "Tired", note: "" }, suppsTaken: ["sup_d3"], routineDone: [] },
-        [y5]: { water: 7, steps: 6400, food: [{ id: "f5a", name: "Eggs & fruit", type: "Breakfast", feel: "Balanced", time: "8:00 AM" }], movement: [{ id: "m5a", name: "Yoga flow", minutes: 25, intensity: "Easy", time: "6:45 PM" }], sleep: { bedtime: "23:00", wake: "06:35", hours: 7.6, quality: "Rested", note: "" }, suppsTaken: ["sup_d3", "sup_b12", "sup_omega"], routineDone: ["rt_water", "rt_vitamin_d"] },
-        [y6]: { water: 6, steps: 5800, food: [{ id: "f6a", name: "Poha & peanuts", type: "Breakfast", feel: "Balanced", time: "8:30 AM" }], movement: [{ id: "m6a", name: "Brisk walk", minutes: 22, intensity: "Moderate", time: "6:00 PM" }], sleep: { bedtime: "23:20", wake: "06:40", hours: 7.3, quality: "Okay", note: "" }, suppsTaken: ["sup_d3", "sup_b12"], routineDone: ["rt_water", "rt_move"] }
-      },
-      chat: [
-        {
-          role: "bot",
-          time: "Just now",
-          text: "Hey there! I'm Dr. Das, your AI Wellness Guide inside Heal Track (not a doctor).\n\nI'm already looking at your sample starter logs & blood panel (low Vitamin D, low B12, and borderline HbA1c). Ask me anything in plain language — like what to eat today, when to take supplements, or why your energy dipped!"
-        }
-      ]
+      status: "optimal",
+      label: "In Range",
+      meaning: usedCustom ? "Inside your lab's entered range." : (preset.meanings.optimal || "Inside this general guide."),
+      preset, rangeLabel, sourceText, usedCustom
     };
   }
 
+  function defaultReminders() {
+    return {
+      water: { enabled: false, time: "10:30", title: "Heal Track — Water Check-In", body: "Gentle reminder to sip a glass of water." },
+      move: { enabled: false, time: "17:30", title: "Heal Track — Movement Break", body: "Time for a short walk or stretch if it fits your day." },
+      supp: { enabled: false, time: "09:00", title: "Heal Track — Supplements Check", body: "Check your daily list (confirm timings with your doctor)." },
+      sleep: { enabled: false, time: "22:00", title: "Heal Track — Wind-Down", body: "Consider dimming bright screens before sleep." }
+    };
+  }
+
+  // Strictly EMPTY default state — ZERO fake numbers before the user logs!
   function buildEmptyState() {
     return {
       isSample: false,
       bannerDismissed: true,
+      lastBackupAt: null,
+      backupNudgeDismissedDate: null,
       profile: {
         name: "",
         weightKg: "",
@@ -491,6 +456,8 @@
         stepGoal: 7000,
         sleepGoal: 7.5
       },
+      reminders: defaultReminders(),
+      remindersFiredDate: {},
       supplements: [],
       markers: [],
       documents: [],
@@ -499,50 +466,92 @@
         {
           role: "bot",
           time: timeNow(),
-          text: "Welcome to Heal Track! I'm Dr. Das — your AI Wellness Guide (not a doctor).\n\nStart fresh by tapping a quick meal or walk in Today, logging last night's sleep, or adding a lab value inside Records so I can customize your timings right away!"
+          text: "Hi! I'm Maya, your rule-based wellness guide (not a doctor, no cloud AI yet).\n\nNothing is pre-filled with fake data. Log your first glass of water, meal, or manually entered lab value — and ask me to summarize your day anytime."
         }
       ]
     };
   }
 
-  function loadUserState(email) {
+  // Opt-in example state ONLY (loaded only when user explicitly chooses it!)
+  function buildExampleState() {
+    const t = todayISO();
+    const y1 = shiftDate(t, -1);
+    const y2 = shiftDate(t, -2);
+    return {
+      ...buildEmptyState(),
+      isSample: true,
+      bannerDismissed: false,
+      supplements: [
+        { id: "sup_ex_d3", name: "Vitamin D3 (example)", dose: "As prescribed", timing: "With Breakfast" },
+        { id: "sup_ex_b12", name: "Vitamin B12 (example)", dose: "As prescribed", timing: "With Breakfast" }
+      ],
+      markers: [
+        { id: "mk_ex_1", presetKey: "vitamin_d", name: "Vitamin D (25-OH)", value: 21, unit: "ng/mL", refLow: 30, refHigh: 100, date: shiftDate(t, -10) },
+        { id: "mk_ex_2", presetKey: "hba1c", name: "HbA1c (3-mo Sugar)", value: 5.8, unit: "%", refLow: 4.0, refHigh: 5.6, date: shiftDate(t, -10) }
+      ],
+      logs: {
+        [t]: {
+          water: 3,
+          steps: 2400,
+          food: [{ id: "fd_ex_1", name: "2 eggs & whole-wheat toast (example)", type: "Breakfast", feel: "Protein-rich", time: "8:30 AM" }],
+          movement: [{ id: "mv_ex_1", name: "15 min walk (example)", minutes: 15, intensity: "Easy", time: "9:00 AM" }],
+          sleep: { bedtime: "23:15", wake: "06:45", hours: 7.5, quality: "Okay", note: "Example entry" },
+          suppsTaken: ["sup_ex_d3"],
+          routineDone: []
+        },
+        [y1]: { water: 7, steps: 6200, food: [{ id: "f1_ex", name: "Dal rice & salad (example)", type: "Lunch", feel: "Balanced", time: "1:00 PM" }], movement: [], sleep: { bedtime: "23:00", wake: "06:30", hours: 7.5, quality: "Rested", note: "" }, suppsTaken: [], routineDone: [] },
+        [y2]: { water: 8, steps: 7100, food: [], movement: [], sleep: null, suppsTaken: [], routineDone: [] }
+      }
+    };
+  }
+
+  function normalizeLoadedState(parsed) {
+    const empty = buildEmptyState();
+    return {
+      ...empty,
+      ...(parsed || {}),
+      profile: { ...empty.profile, ...((parsed && parsed.profile) || {}) },
+      reminders: { ...defaultReminders(), ...((parsed && parsed.reminders) || {}) },
+      remindersFiredDate: (parsed && parsed.remindersFiredDate) || {},
+      logs: (parsed && parsed.logs) || {},
+      supplements: Array.isArray(parsed?.supplements) ? parsed.supplements : [],
+      markers: Array.isArray(parsed?.markers) ? parsed.markers : [],
+      documents: Array.isArray(parsed?.documents) ? parsed.documents : [],
+      chat: Array.isArray(parsed?.chat) && parsed.chat.length ? parsed.chat : empty.chat
+    };
+  }
+
+  function loadProfileState(profileId) {
     try {
-      const raw = localStorage.getItem(userDataKey(email));
+      const raw = localStorage.getItem(profileDataKey(profileId));
       if (!raw) return buildEmptyState();
-      const parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== "object") return buildEmptyState();
-      return {
-        ...buildEmptyState(),
-        ...parsed,
-        profile: { ...buildEmptyState().profile, ...(parsed.profile || {}) }
-      };
+      return normalizeLoadedState(JSON.parse(raw));
     } catch {
       return buildEmptyState();
     }
   }
 
-  function initSession() {
-    const email = getCurrentSessionEmail();
-    if (!email) return { user: null, data: buildSampleState() };
-    const accounts = getAccounts();
-    const acct = accounts[email];
-    if (!acct) {
-      setSessionEmail(null);
-      return { user: null, data: buildSampleState() };
+  function initActiveProfile() {
+    const id = getActiveProfileId();
+    if (!id) return { profile: null, data: buildEmptyState() };
+    const list = getProfiles();
+    const found = list.find((p) => p.id === id);
+    if (!found) {
+      setActiveProfileId(null);
+      return { profile: null, data: buildEmptyState() };
     }
-    return {
-      user: { email: acct.email, name: acct.name },
-      data: loadUserState(email)
-    };
+    return { profile: found, data: loadProfileState(id) };
   }
 
-  const initial = initSession();
-  let currentUser = initial.user;
+  const initial = initActiveProfile();
+  let activeProfile = initial.profile;
   let state = initial.data;
-  let guestDirty = false;
+  let unsavedDirty = false;
   let activeDate = todayISO();
-  // Signed-in users land straight on Today; guests land on Home!
-  let activeView = currentUser ? "today" : "home";
+
+  // Route initialization: respect direct URL (/today, /records, /chat) first!
+  const urlView = viewFromLocation();
+  let activeView = (urlView !== "home") ? urlView : (activeProfile ? "today" : "home");
   let floatingChatOpen = false;
   let emergencyAlertActive = false;
   let pendingUploadFile = null;
@@ -551,22 +560,22 @@
   let editingMoveId = null;
   let editingMarkerId = null;
 
-  // Dr. Das Voice Agent State (Web Speech API — 100% free & private in browser)
+  // Browser Speech API (free, built into browser)
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
   const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
   let recognition = null;
   let isListening = false;
   let isSpeaking = false;
-  let autoSpeak = true;
+  let autoSpeak = false; // Default OFF so Maya never unexpectedly speaks out loud
   let voiceModeOpen = false;
-  let voiceTarget = "chat"; // "chat" | "today" | "call"
+  let voiceTarget = "chat";
   let selectedVoiceURI = "";
   let speakingMsgIndex = -1;
   let liveTranscriptBuffer = "";
 
   function toSpeakableText(raw) {
     return String(raw || "")
-      .replace(/[•✓○→←]/g, ", ")
+      .replace(/[•✓○→←—]/g, ", ")
       .replace(/\s*\|\s*/g, ", ")
       .replace(/\n+/g, ". ")
       .replace(/\.{2,}/g, ".")
@@ -576,8 +585,7 @@
 
   function getAvailableVoices() {
     if (!canSpeak) return [];
-    const voices = window.speechSynthesis.getVoices() || [];
-    return voices.filter((v) => /^en/i.test(v.lang));
+    return (window.speechSynthesis.getVoices() || []).filter((v) => /^en/i.test(v.lang));
   }
 
   function pickDefaultVoice(voices) {
@@ -610,6 +618,33 @@
     ).join("");
   }
 
+  function hasAnyUserActivity() {
+    const hasLog = Object.values(state.logs).some((l) =>
+      (l.food && l.food.length > 0) ||
+      (l.movement && l.movement.length > 0) ||
+      Number(l.water || 0) > 0 ||
+      Number(l.steps || 0) > 0 ||
+      Boolean(l.sleep) ||
+      (l.suppsTaken && l.suppsTaken.length > 0)
+    );
+    return hasLog || state.markers.length > 0 || state.supplements.length > 0 || state.documents.length > 0;
+  }
+
+  function saveState() {
+    if (!activeProfile) {
+      unsavedDirty = true;
+      renderProfileUI();
+      return true;
+    }
+    try {
+      localStorage.setItem(profileDataKey(activeProfile.id), JSON.stringify(state));
+      return true;
+    } catch {
+      showToast("Browser storage is full — try a smaller file or export a backup.");
+      return false;
+    }
+  }
+
   function syncEmergencyUI() {
     const mainAlert = document.getElementById("emergencyAlertBanner");
     const miniAlert = document.getElementById("todayEmergencyAlert");
@@ -618,15 +653,13 @@
   }
 
   function syncFloatingWidgetUI() {
-    const wrap = document.getElementById("floatingDrDasWrap");
-    const drawer = document.getElementById("todayDrDasCard");
-    const fab = document.getElementById("floatingDrDasFab");
+    const wrap = document.getElementById("floatingMayaWrap");
+    const drawer = document.getElementById("todayMayaCard");
+    const fab = document.getElementById("floatingMayaFab");
     if (!wrap || !drawer || !fab) return;
     const showFab = activeView === "today" || activeView === "records";
     wrap.hidden = !showFab;
-    if (!showFab) {
-      floatingChatOpen = false;
-    }
+    if (!showFab) floatingChatOpen = false;
     drawer.hidden = !floatingChatOpen;
     fab.setAttribute("aria-expanded", String(floatingChatOpen));
   }
@@ -660,7 +693,7 @@
     if (todayStatus) {
       todayStatus.hidden = !(isListening && voiceTarget === "today");
       if (isListening && voiceTarget === "today") {
-        todayStatus.textContent = liveTranscriptBuffer ? `Listening: "${liveTranscriptBuffer}"` : "Listening... speak naturally to Dr. Das";
+        todayStatus.textContent = liveTranscriptBuffer ? `Listening: "${liveTranscriptBuffer}"` : "Listening...";
       }
     }
 
@@ -674,8 +707,8 @@
         stateLabel.textContent = "Listening to you...";
         micLabel.textContent = "Stop Listening";
       } else if (isSpeaking && voiceModeOpen) {
-        stateLabel.textContent = "Dr. Das is speaking...";
-        micLabel.textContent = "Interrupt & Speak";
+        stateLabel.textContent = "Reading reply aloud...";
+        micLabel.textContent = "Stop & Speak";
       } else {
         stateLabel.textContent = "Tap the orb or microphone to speak";
         micLabel.textContent = "Tap to Speak";
@@ -686,8 +719,8 @@
       statusText.textContent = isListening
         ? "Listening to your voice..."
         : isSpeaking
-          ? "Speaking aloud..."
-          : "Voice & text guide • ready";
+          ? "Reading aloud..."
+          : "Built-in browser rules • ready";
     }
   }
 
@@ -698,10 +731,10 @@
     isSpeaking = false;
     speakingMsgIndex = -1;
     syncVoiceUI();
-    renderDrDasSpeakButtons();
+    renderSpeakButtons();
   }
 
-  function renderDrDasSpeakButtons() {
+  function renderSpeakButtons() {
     document.querySelectorAll("[data-speak-msg]").forEach((btn) => {
       const idx = Number(btn.dataset.speakMsg);
       const active = isSpeaking && speakingMsgIndex === idx;
@@ -710,7 +743,7 @@
     });
   }
 
-  function speakText(rawText, msgIndex = -1, onComplete = null) {
+  function speakText(rawText, msgIndex = -1) {
     if (!canSpeak) {
       showToast("Voice playback isn't supported in this browser.");
       return;
@@ -719,38 +752,19 @@
     const clean = toSpeakableText(rawText);
     if (!clean) return;
     const utter = new SpeechSynthesisUtterance(clean);
-    const voices = getAvailableVoices();
-    const voice = pickDefaultVoice(voices);
+    const voice = pickDefaultVoice(getAvailableVoices());
     if (voice) utter.voice = voice;
     utter.rate = 0.98;
-    utter.pitch = 1.02;
+    utter.pitch = 1.0;
 
     isSpeaking = true;
     speakingMsgIndex = msgIndex;
     syncVoiceUI();
-    renderDrDasSpeakButtons();
+    renderSpeakButtons();
 
-    utter.onend = () => {
-      isSpeaking = false;
-      speakingMsgIndex = -1;
-      syncVoiceUI();
-      renderDrDasSpeakButtons();
-      if (typeof onComplete === "function") onComplete();
-    };
-    utter.onerror = () => {
-      isSpeaking = false;
-      speakingMsgIndex = -1;
-      syncVoiceUI();
-      renderDrDasSpeakButtons();
-    };
-
-    try {
-      window.speechSynthesis.speak(utter);
-    } catch {
-      isSpeaking = false;
-      speakingMsgIndex = -1;
-      syncVoiceUI();
-    }
+    utter.onend = () => { isSpeaking = false; speakingMsgIndex = -1; syncVoiceUI(); renderSpeakButtons(); };
+    utter.onerror = () => { isSpeaking = false; speakingMsgIndex = -1; syncVoiceUI(); renderSpeakButtons(); };
+    try { window.speechSynthesis.speak(utter); } catch { isSpeaking = false; speakingMsgIndex = -1; syncVoiceUI(); }
   }
 
   function stopListening() {
@@ -765,19 +779,15 @@
 
   function startListening(target = "chat") {
     if (!SpeechRec) {
-      showToast("Voice input works best in Chrome or Edge. You can still type & listen to Dr. Das!");
+      showToast("Voice input works best in Chrome or Edge. You can type anytime!");
       return;
     }
     if (isSpeaking) stopSpeaking();
-    if (isListening) {
-      stopListening();
-      return;
-    }
+    if (isListening) { stopListening(); return; }
 
     voiceTarget = target;
     liveTranscriptBuffer = "";
     let finalText = "";
-
     try {
       recognition = new SpeechRec();
       recognition.lang = "en-IN";
@@ -793,18 +803,16 @@
     syncVoiceUI();
     if (target === "call") {
       document.getElementById("vcTranscriptLabel").textContent = "Listening...";
-      document.getElementById("vcTranscriptText").textContent = "Go ahead — ask Dr. Das anything...";
-    } else if (target === "chat") {
-      document.getElementById("voiceListenText").textContent = "Listening... speak naturally to Dr. Das";
+      document.getElementById("vcTranscriptText").textContent = "Go ahead — ask Maya anything...";
     }
 
     recognition.onresult = (event) => {
       let interim = "";
       finalText = "";
       for (let i = 0; i < event.results.length; i++) {
-        const transcript = event.results[i][0].transcript;
-        if (event.results[i].isFinal) finalText += transcript + " ";
-        else interim += transcript;
+        const t = event.results[i][0].transcript;
+        if (event.results[i].isFinal) finalText += t + " ";
+        else interim += t;
       }
       liveTranscriptBuffer = (finalText + interim).trim();
       if (target === "chat") {
@@ -821,11 +829,9 @@
       const err = event?.error || "";
       stopListening();
       if (err === "not-allowed" || err === "service-not-allowed") {
-        showToast("Please allow microphone access in your browser to speak to Dr. Das.");
+        showToast("Please allow microphone access in your browser to use voice input.");
       } else if (err === "no-speech") {
         showToast("Didn't catch that — tap the mic and try again.");
-      } else if (err && err !== "aborted") {
-        showToast("Voice input paused. Feel free to tap the mic again.");
       }
     };
 
@@ -835,26 +841,45 @@
       isListening = false;
       liveTranscriptBuffer = "";
       syncVoiceUI();
-      if (spoken) {
-        sendToDrDas(spoken, { fromVoice: true, targetMode: target });
-      }
+      if (spoken) sendToMaya(spoken, { fromVoice: true, targetMode: target });
     };
 
-    try {
-      recognition.start();
-    } catch {
-      stopListening();
-      showToast("Couldn't access microphone right now.");
-    }
+    try { recognition.start(); } catch { stopListening(); showToast("Couldn't access microphone right now."); }
   }
 
-  const SUPP_TIMINGS = [
-    "With Breakfast",
-    "Empty Stomach",
-    "With Lunch",
-    "Evening",
-    "Before Bed"
-  ];
+  // Daily Browser Notification Reminders
+  function getNotifPermissionLabel() {
+    if (!("Notification" in window)) return "Not supported in this browser";
+    if (Notification.permission === "granted") return "Allowed";
+    if (Notification.permission === "denied") return "Blocked in browser settings";
+    return "Not enabled yet";
+  }
+
+  function countEnabledReminders() {
+    return Object.values(state.reminders || {}).filter((r) => r && r.enabled).length;
+  }
+
+  function checkDueReminders() {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    const now = new Date();
+    const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    const today = todayISO();
+    let changed = false;
+
+    Object.entries(state.reminders || {}).forEach(([key, rem]) => {
+      if (!rem || !rem.enabled || !rem.time) return;
+      if (rem.time === hhmm && state.remindersFiredDate[key] !== today) {
+        try {
+          new Notification(rem.title, { body: `${rem.body} (General reminder — not medical advice.)` });
+        } catch { /* ignore */ }
+        state.remindersFiredDate[key] = today;
+        changed = true;
+      }
+    });
+    if (changed) saveState();
+  }
+
+  const SUPP_TIMINGS = ["With Breakfast", "Empty Stomach", "With Lunch", "Evening", "Before Bed"];
 
   function clearEditModes() {
     editingSuppId = null;
@@ -880,327 +905,27 @@
     const markerForm = document.getElementById("markerForm");
     if (markerForm) {
       markerForm.classList.toggle("editing-mode", Boolean(editingMarkerId));
-      document.getElementById("markerSubmitBtn").textContent = editingMarkerId ? "Save Marker Changes" : "Save Marker & Update Today's Plan";
+      document.getElementById("markerSubmitBtn").textContent = editingMarkerId ? "Save Value Changes" : "Save Value & Update Habit Notes";
       document.getElementById("markerCancelEditBtn").hidden = !editingMarkerId;
     }
   }
 
-  function saveState() {
-    if (!currentUser) {
-      guestDirty = true;
-      renderAuthUI();
-      return true;
-    }
-    try {
-      localStorage.setItem(userDataKey(currentUser.email), JSON.stringify(state));
-      return true;
-    } catch (err) {
-      showToast("Storage is full — try a smaller report file or export a backup.");
-      return false;
-    }
-  }
-
-  const EYE_OPEN_SVG = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
-  const EYE_OFF_SVG = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
-
-  function ensureGmailDomain(raw) {
-    const val = String(raw || "").trim().toLowerCase();
-    if (!val) return "";
-    if (val.includes("@")) {
-      return val.endsWith("@") ? `${val}gmail.com` : val;
-    }
-    return `${val}@gmail.com`;
-  }
-
-  function isValidEmailFormat(email) {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-  }
-
-  function bindGmailSuggestion(inputId, listId, chipId) {
-    const input = document.getElementById(inputId);
-    const list = document.getElementById(listId);
-    const chip = document.getElementById(chipId);
-    if (!input || !list || !chip) return;
-
-    function refresh() {
-      const raw = input.value.trim();
-      if (!raw || (raw.includes("@") && !raw.endsWith("@"))) {
-        list.innerHTML = "";
-        chip.hidden = true;
-        return;
-      }
-      const prefix = raw.replace(/@+$/, "");
-      if (!prefix || /\s/.test(prefix)) {
-        list.innerHTML = "";
-        chip.hidden = true;
-        return;
-      }
-      const suggested = `${prefix.toLowerCase()}@gmail.com`;
-      list.innerHTML = `<option value="${escapeHtml(suggested)}"></option>`;
-      chip.textContent = `Use ${suggested}`;
-      chip.dataset.emailValue = suggested;
-      chip.hidden = false;
-    }
-
-    input.addEventListener("input", refresh);
-    input.addEventListener("focus", refresh);
-    input.addEventListener("blur", () => {
-      setTimeout(() => {
-        const raw = input.value.trim();
-        if (raw && (!raw.includes("@") || raw.endsWith("@")) && !/\s/.test(raw)) {
-          input.value = ensureGmailDomain(raw);
-          refresh();
-        }
-      }, 150);
-    });
-    chip.addEventListener("click", () => {
-      input.value = chip.dataset.emailValue || ensureGmailDomain(input.value);
-      chip.hidden = true;
-      list.innerHTML = "";
-      input.focus();
-    });
-  }
-
-  function initPasswordToggles() {
-    document.querySelectorAll("[data-toggle-pw]").forEach((btn) => {
-      btn.innerHTML = EYE_OPEN_SVG;
-    });
-  }
-
-  function resetAuthControls() {
-    ["signInPassword", "signUpPassword", "signUpConfirm"].forEach((id) => {
-      const inp = document.getElementById(id);
-      if (inp) inp.type = "password";
-    });
-    document.querySelectorAll("[data-toggle-pw]").forEach((btn) => {
-      btn.innerHTML = EYE_OPEN_SVG;
-      btn.setAttribute("aria-pressed", "false");
-      btn.setAttribute("aria-label", btn.dataset.togglePw === "signUpConfirm" ? "Show confirm password" : "Show password");
-    });
-    ["signInEmailSuggest", "signUpEmailSuggest"].forEach((id) => {
-      const chip = document.getElementById(id);
-      if (chip) chip.hidden = true;
-    });
-    ["signInEmailList", "signUpEmailList"].forEach((id) => {
-      const list = document.getElementById(id);
-      if (list) list.innerHTML = "";
-    });
-  }
-
-  function showAuthModal(defaultTab = "signin") {
-    const modal = document.getElementById("authModal");
-    if (!modal) return;
-    document.getElementById("authError").hidden = true;
-    document.getElementById("authError").textContent = "";
-    resetAuthControls();
-    switchAuthTab(defaultTab);
-    modal.hidden = false;
-  }
-
-  function switchAuthTab(tab) {
-    document.querySelectorAll("[data-auth-tab]").forEach((t) => t.classList.toggle("active", t.dataset.authTab === tab));
-    document.getElementById("signInForm").hidden = tab !== "signin";
-    document.getElementById("signUpForm").hidden = tab !== "signup";
-    document.getElementById("authModalTitle").textContent = tab === "signup" ? "Create your Heal Track account" : "Sign in to Heal Track";
-    document.getElementById("authError").hidden = true;
-  }
-
-  function showAuthError(msg) {
-    const err = document.getElementById("authError");
-    err.textContent = msg;
-    err.hidden = false;
-  }
-
-  function openLegalModal(tab = "privacy") {
-    const modal = document.getElementById("legalModal");
-    if (!modal) return;
-    switchLegalTab(tab);
-    modal.hidden = false;
-  }
-
-  function switchLegalTab(tab) {
-    document.querySelectorAll("[data-legal-tab]").forEach((t) => t.classList.toggle("active", t.dataset.legalTab === tab));
-    document.getElementById("legalPrivacyPane").hidden = tab !== "privacy";
-    document.getElementById("legalTermsPane").hidden = tab !== "terms";
-    document.getElementById("legalModalTitle").textContent = tab === "terms" ? "Terms of Use" : "Privacy Policy";
-  }
-
-  function handleDeleteMyData() {
-    if (currentUser) {
-      const ok = confirm(
-        `Permanently delete your Heal Track account (${currentUser.email}) and ALL saved logs, reports, and chat history from this browser?\n\nThis cannot be undone.`
-      );
-      if (!ok) return;
-      const email = currentUser.email;
-      const accounts = getAccounts();
-      delete accounts[email];
-      saveAccounts(accounts);
-      try { localStorage.removeItem(userDataKey(email)); } catch { /* ignore */ }
-      setSessionEmail(null);
-      currentUser = null;
-      guestDirty = false;
-      emergencyAlertActive = false;
-      clearEditModes();
-      state = buildSampleState();
-      document.getElementById("settingsModal").hidden = true;
-      document.getElementById("legalModal").hidden = true;
-      switchView("home");
-      showToast("Your account and all data have been permanently deleted.");
-    } else {
-      const ok = confirm("Clear all temporary guest entries from this session?");
-      if (!ok) return;
-      guestDirty = false;
-      emergencyAlertActive = false;
-      clearEditModes();
-      state = buildEmptyState();
-      document.getElementById("settingsModal").hidden = true;
-      document.getElementById("legalModal").hidden = true;
-      renderAll();
-      showToast("Guest session cleared.");
-    }
-  }
-
-  function renderAuthUI() {
-    const navBtn = document.getElementById("authNavBtn");
-    const avatar = document.getElementById("authNavAvatar");
-    const label = document.getElementById("authNavLabel");
-    const chatPill = document.getElementById("chatModePill");
-    const guestBanner = document.getElementById("guestBanner");
-    const guestText = document.getElementById("guestBannerText");
-
-    if (currentUser) {
-      const displayName = state.profile.name || currentUser.name || currentUser.email.split("@")[0];
-      navBtn.classList.add("signed-in");
-      avatar.hidden = false;
-      avatar.textContent = displayName.charAt(0).toUpperCase();
-      label.textContent = displayName.length > 12 ? displayName.slice(0, 12) : displayName;
-      if (chatPill) {
-        chatPill.textContent = "Saved on This Device";
-        chatPill.classList.remove("guest");
-      }
-      if (guestBanner) guestBanner.hidden = true;
-    } else {
-      navBtn.classList.remove("signed-in");
-      avatar.hidden = true;
-      label.textContent = "Sign In";
-      if (chatPill) {
-        chatPill.textContent = "Guest Preview (Not Saved)";
-        chatPill.classList.add("guest");
-      }
-      if (guestBanner) {
-        guestBanner.hidden = false;
-        guestBanner.classList.toggle("has-unsaved", guestDirty);
-        guestText.innerHTML = guestDirty
-          ? `<strong>Unsaved guest changes:</strong> You have unsaved logs from this visit. Refreshing will clear them — sign in to save on this device!`
-          : `<strong>Guest mode (Device-Only Preview V1):</strong> Your entries are <strong>not saved</strong>. Sign in to save your progress inside this browser.`;
-      }
-    }
-
-    const acctCard = document.getElementById("accountStatusCard");
-    if (acctCard) {
-      if (currentUser) {
-        const displayName = state.profile.name || currentUser.name || "Member";
-        acctCard.className = "account-status-card signed-in";
-        acctCard.innerHTML = `
-          <div class="acct-meta">
-            <strong>${escapeHtml(displayName)}</strong>
-            <span>${escapeHtml(currentUser.email)} &bull; Saved on this device</span>
-          </div>
-          <button class="btn btn-outline btn-sm" id="logoutBtn" type="button">Log Out</button>
-        `;
-      } else {
-        acctCard.className = "account-status-card guest";
-        acctCard.innerHTML = `
-          <div class="acct-meta">
-            <strong>Browsing as Guest</strong>
-            <span>Data is NOT saved until you sign in</span>
-          </div>
-          <button class="btn btn-primary btn-sm" id="settingsSignInBtn" type="button">Sign In</button>
-        `;
-      }
-    }
-
-    const exportBtn = document.getElementById("exportDataBtn");
-    if (exportBtn) exportBtn.disabled = !currentUser;
-    const legalExportBtn = document.getElementById("legalExportBtn");
-    if (legalExportBtn) legalExportBtn.disabled = !currentUser;
-    const importInput = document.getElementById("importDataInput");
-    if (importInput) importInput.disabled = !currentUser;
-    const deleteBtn = document.getElementById("deleteAccountBtn");
-    if (deleteBtn) deleteBtn.textContent = currentUser ? "Delete Account & All Data" : "Clear Guest Session";
-  }
-
   function getDayLog(dateISO = activeDate) {
     if (!state.logs[dateISO]) {
-      state.logs[dateISO] = {
-        water: 0,
-        steps: 0,
-        food: [],
-        movement: [],
-        sleep: null,
-        suppsTaken: [],
-        routineDone: []
-      };
+      state.logs[dateISO] = { water: 0, steps: 0, food: [], movement: [], sleep: null, suppsTaken: [], routineDone: [] };
     }
     return state.logs[dateISO];
   }
 
-  // Build smart 1-tap meal suggestions from recent meals + user's diet preference
-  function getQuickMealPresets() {
-    const seen = new Set();
-    const presets = [];
-
-    // 1. Add up to 3 most recent unique meals from user's own logs
-    const dates = Object.keys(state.logs).sort().reverse();
-    for (const d of dates) {
-      const meals = state.logs[d]?.food || [];
-      for (const m of meals) {
-        const clean = String(m.name || "").trim();
-        const key = clean.toLowerCase();
-        if (clean && !seen.has(key)) {
-          seen.add(key);
-          presets.push({
-            name: clean,
-            label: clean.length > 26 ? `${clean.slice(0, 24)}…` : clean,
-            feel: m.feel || "Balanced"
-          });
-          if (presets.length >= 3) break;
-        }
-      }
-      if (presets.length >= 3) break;
-    }
-
-    // 2. Fill remaining spots with calm everyday diet-friendly defaults
-    const diet = state.profile.diet || "Balanced / No restriction";
-    const defaults = (diet === "Vegetarian" || diet === "Vegan")
-      ? [
-          { name: "Dal rice & cucumber salad", feel: "Balanced" },
-          { name: "Oats with fruit & nuts", feel: "Balanced" },
-          { name: "Sprouts & veggie chaat", feel: "Protein-rich" },
-          { name: "Roasted chana & fruit", feel: "Light" }
-        ]
-      : [
-          { name: "Dal rice & salad", feel: "Balanced" },
-          { name: "2 eggs & toast", feel: "Protein-rich" },
-          { name: "Oats & fruit", feel: "Balanced" },
-          { name: "Curd & mixed nuts", feel: "Light" }
-        ];
-
-    for (const item of defaults) {
-      if (presets.length >= 5) break;
-      const key = item.name.toLowerCase();
-      if (!seen.has(key)) {
-        seen.add(key);
-        presets.push({ name: item.name, label: item.name, feel: item.feel });
-      }
-    }
-    return presets;
+  function dayHasAnyLog(dateISO) {
+    const l = state.logs[dateISO];
+    if (!l) return false;
+    return (l.food?.length > 0) || (l.movement?.length > 0) || (l.water > 0) || (l.steps > 0) || Boolean(l.sleep) || (l.suppsTaken?.length > 0);
   }
 
-  // Compute daily harmony score (0..100) fairly across 4 pillars + routine
   function calcDayScore(dateISO) {
+    if (!dayHasAnyLog(dateISO)) return null;
     const log = state.logs[dateISO];
-    if (!log) return 0;
     const foodScore = Math.min(25, (log.food?.length || 0) * 8 + ((log.water || 0) / Math.max(1, state.profile.waterGoal)) * 9);
     const moveMins = (log.movement || []).reduce((s, m) => s + Number(m.minutes || 0), 0);
     const stepRatio = Math.min(1, (log.steps || 0) / Math.max(1, state.profile.stepGoal));
@@ -1212,25 +937,16 @@
     return Math.round(foodScore + moveScore + sleepScore + suppScore);
   }
 
-  function parseTimeToMinutes(timeStr) {
-    const match = String(timeStr || "").trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
-    if (!match) return 0;
-    let h = Number(match[1]) % 12;
-    if (match[3].toUpperCase() === "PM") h += 12;
-    return h * 60 + Number(match[2]);
-  }
-
-  // Body Metrics & Streak Helpers
   function calcBMI(weightKg, heightCm) {
     const w = Number(weightKg);
     const h = Number(heightCm) / 100;
     if (!w || !h || h <= 0) return null;
     const bmi = Math.round((w / (h * h)) * 10) / 10;
-    let label = "Healthy Range";
+    let label = "General healthy range";
     let badge = "optimal";
-    if (bmi < 18.5) { label = "Underweight"; badge = "watch"; }
-    else if (bmi >= 25 && bmi < 30) { label = "Slightly Above"; badge = "watch"; }
-    else if (bmi >= 30) { label = "High"; badge = "high"; }
+    if (bmi < 18.5) { label = "Below general range"; badge = "watch"; }
+    else if (bmi >= 25 && bmi < 30) { label = "Slightly above general range"; badge = "watch"; }
+    else if (bmi >= 30) { label = "Above general range"; badge = "high"; }
     return { bmi, label, badge };
   }
 
@@ -1238,9 +954,7 @@
     const n = Number(cm);
     if (!n) return "";
     const totalIn = Math.round(n / 2.54);
-    const ft = Math.floor(totalIn / 12);
-    const inch = totalIn % 12;
-    return `${ft}'${inch}"`;
+    return `${Math.floor(totalIn / 12)}'${totalIn % 12}"`;
   }
 
   function suggestGoalsFromProfile(weightKg, activity, age) {
@@ -1251,8 +965,7 @@
     else if (activity === "Lightly Active") stepGoal = 7500;
     else if (activity === "Moderately Active") stepGoal = 9000;
     else if (activity === "Very Active") stepGoal = 10500;
-    const a = Number(age) || 30;
-    const sleepGoal = a < 18 ? 8.5 : 7.5;
+    const sleepGoal = (Number(age) || 30) < 18 ? 8.5 : 7.5;
     return { waterGoal: waterGlasses, stepGoal, sleepGoal };
   }
 
@@ -1262,27 +975,19 @@
     let current = 0;
     let cursor = hitToday ? today : shiftDate(today, -1);
     for (let i = 0; i < 365; i++) {
-      if (predicate(state.logs[cursor])) {
-        current++;
-        cursor = shiftDate(cursor, -1);
-      } else {
-        break;
-      }
+      if (predicate(state.logs[cursor])) { current++; cursor = shiftDate(cursor, -1); }
+      else break;
     }
-    const sortedDates = Object.keys(state.logs).sort();
+    const sorted = Object.keys(state.logs).sort();
     let best = 0;
     let running = 0;
     let prev = null;
-    sortedDates.forEach((iso) => {
+    sorted.forEach((iso) => {
       if (predicate(state.logs[iso])) {
-        if (prev && shiftDate(prev, 1) === iso) running++;
-        else running = 1;
+        running = (prev && shiftDate(prev, 1) === iso) ? running + 1 : 1;
         if (running > best) best = running;
         prev = iso;
-      } else {
-        running = 0;
-        prev = null;
-      }
+      } else { running = 0; prev = null; }
     });
     return { current, best: Math.max(best, current), hitToday };
   }
@@ -1298,29 +1003,56 @@
     };
   }
 
-  // Build dynamic routine items from saved medical records + body profile + supplements
+  function getQuickMealPresets() {
+    const seen = new Set();
+    const presets = [];
+    const dates = Object.keys(state.logs).sort().reverse();
+    for (const d of dates) {
+      for (const m of (state.logs[d]?.food || [])) {
+        const clean = String(m.name || "").trim();
+        const key = clean.toLowerCase();
+        if (clean && !seen.has(key)) {
+          seen.add(key);
+          presets.push({ name: clean, label: clean.length > 26 ? `${clean.slice(0, 24)}…` : clean, feel: m.feel || "Balanced" });
+          if (presets.length >= 3) break;
+        }
+      }
+      if (presets.length >= 3) break;
+    }
+    const diet = state.profile.diet || "Balanced / No restriction";
+    const defaults = (diet === "Vegetarian" || diet === "Vegan")
+      ? [
+          { name: "Dal rice & salad", feel: "Balanced" },
+          { name: "Oats with fruit & nuts", feel: "Balanced" },
+          { name: "Sprouts chaat", feel: "Protein-rich" },
+          { name: "Roasted chana & fruit", feel: "Light" }
+        ]
+      : [
+          { name: "Dal rice & salad", feel: "Balanced" },
+          { name: "2 eggs & toast", feel: "Protein-rich" },
+          { name: "Oats & fruit", feel: "Balanced" },
+          { name: "Curd & nuts", feel: "Light" }
+        ];
+    for (const item of defaults) {
+      if (presets.length >= 5) break;
+      const key = item.name.toLowerCase();
+      if (!seen.has(key)) { seen.add(key); presets.push({ name: item.name, label: item.name, feel: item.feel }); }
+    }
+    return presets;
+  }
+
   function buildCustomRoutine() {
     const p = state.profile;
-    const goalText = p.goal ? ` (Goal: ${p.goal})` : "";
-    const dietTip = p.diet === "Vegetarian" || p.diet === "Vegan"
-      ? "Try dal, sprouts, tofu, paneer, nuts, or chia seeds for steady plant protein."
-      : p.diet === "Eggetarian"
-        ? "Pair 2 eggs, curd, paneer, or dal with colorful veggies for steady protein."
-        : "Include a clean protein source (eggs, fish, chicken, dal, or curd) with veggies.";
-
     const items = [
       {
         id: "rt_water",
-        time: "7:15 AM",
+        time: "Morning",
         pillar: "food",
-        tag: "Morning Start",
-        title: `Drink 1–2 glasses of plain water (${p.waterGoal}/day target)`,
-        why: p.weightKg
-          ? `Tailored hydration for ${p.weightKg} kg wakes up digestion & steady focus before tea or coffee.`
-          : "Gentle hydration wakes up digestion and focus before tea or coffee."
+        tag: "General Habit",
+        title: `Sip water across the day (${p.waterGoal} glasses target)`,
+        why: "Hydration is a simple everyday anchor to adjust to your comfort and climate."
       }
     ];
-
     const seenIds = new Set(["rt_water"]);
 
     state.markers.forEach((m) => {
@@ -1328,99 +1060,56 @@
       const preset = ev.preset;
       if (ev.status === "low" && preset.routineLow) {
         const id = `rt_${preset.key}`;
-        if (!seenIds.has(id)) {
-          seenIds.add(id);
-          items.push({ id, ...preset.routineLow });
-        }
+        if (!seenIds.has(id)) { seenIds.add(id); items.push({ id, ...preset.routineLow }); }
       } else if ((ev.status === "high" || ev.status === "watch") && preset.routineHigh) {
         const id = `rt_${preset.key}`;
-        if (!seenIds.has(id)) {
-          seenIds.add(id);
-          items.push({ id, ...preset.routineHigh });
-        }
+        if (!seenIds.has(id)) { seenIds.add(id); items.push({ id, ...preset.routineHigh }); }
       }
     });
-
-    if (!seenIds.has("rt_hemoglobin") && !seenIds.has("rt_ferritin")) {
-      items.push({
-        id: "rt_meal_focus",
-        time: "12:45 PM",
-        pillar: "food",
-        tag: p.diet ? p.diet.split(" ")[0] : "Balanced Meal",
-        title: `Protein + fiber-first lunch${goalText}`,
-        why: dietTip
-      });
-    }
 
     if (!seenIds.has("rt_hba1c") && !seenIds.has("rt_cholesterol")) {
       items.push({
         id: "rt_move",
-        time: "5:30 PM",
+        time: "Afternoon",
         pillar: "movement",
-        tag: p.goal === "Build Strength" ? "Strength Focus" : "Daily Habit",
-        title: p.goal === "Build Strength"
-          ? `20–25 min light strength or brisk walk (${Math.round(p.stepGoal / 1000)}k steps)`
-          : `Aim for ${(p.stepGoal / 1000).toFixed(1).replace(/\.0$/, "")}k steps or a 20-min easy walk`,
-        why: p.activity === "Sedentary"
-          ? "Especially helpful on desk-heavy days to loosen hips and steady energy."
-          : "A gentle afternoon walk clears screen fatigue and helps deeper sleep."
-      });
-    } else {
-      items.push({
-        id: "rt_move",
-        time: "6:00 PM",
-        pillar: "movement",
-        tag: "Light Reset",
-        title: "Stretch shoulders & legs for 5 minutes",
-        why: "Keeps your body loose after sitting — no intense workout required."
+        tag: "General Habit",
+        title: `Fit in an easy walk or stretch (${p.stepGoal.toLocaleString()} steps goal)`,
+        why: "Short movement breaks help loosen stiff muscles during desk days."
       });
     }
-
-    const hasMag = state.supplements.some((s) => s.name.toLowerCase().includes("magnesium"));
     items.push({
       id: "rt_sleep",
-      time: p.goal === "Better Sleep" ? "9:45 PM" : "10:15 PM",
+      time: "Evening",
       pillar: "sleep",
-      tag: "Wind Down",
-      title: hasMag ? "Dim screens & take Magnesium before bed" : "Dim bright screens 30 mins before sleep",
-      why: `Targeting ${p.sleepGoal} hrs of calm sleep helps steady tomorrow's cravings & energy.`
+      tag: "General Habit",
+      title: `Aim to wind down for ~${p.sleepGoal} hrs of sleep`,
+      why: "Consistent bedtimes often support steadier next-day focus."
     });
-
-    items.sort((a, b) => parseTimeToMinutes(a.time) - parseTimeToMinutes(b.time));
     return items;
   }
 
   function detectSupplementConflicts() {
-    const names = state.supplements.map((s) => ({
-      name: s.name.toLowerCase(),
-      timing: s.timing,
-      raw: s.name
-    }));
+    const names = state.supplements.map((s) => ({ name: s.name.toLowerCase(), timing: s.timing, raw: s.name }));
     const tips = [];
-
     const iron = names.find((s) => s.name.includes("iron"));
     const calcium = names.find((s) => s.name.includes("calcium"));
     if (iron && calcium && iron.timing === calcium.timing) {
-      tips.push(`Space ${iron.raw} and ${calcium.raw} at least 2 hours apart — calcium can block iron absorption.`);
+      tips.push(`You listed ${iron.raw} and ${calcium.raw} at the same time — ask your doctor/pharmacist whether spacing them helps absorption.`);
     }
     const vitD = names.find((s) => s.name.includes("vitamin d") || s.name.includes("d3"));
     if (vitD && vitD.timing === "Empty Stomach") {
-      tips.push(`Move ${vitD.raw} from Empty Stomach to With Breakfast or With Lunch — it absorbs much better with food fats.`);
-    }
-    const b12 = names.find((s) => s.name.includes("b12"));
-    if (b12 && b12.timing === "Before Bed") {
-      tips.push(`Consider taking ${b12.raw} in the morning instead — for some people, late B12 feels mildly energizing.`);
+      tips.push(`Vitamin D is often taken with food — ask your doctor whether moving ${vitD.raw} to a meal fits your plan.`);
     }
     if (iron && iron.timing === "With Breakfast") {
-      tips.push(`If you drink morning tea/coffee, wait 1 hour before or after taking ${iron.raw}.`);
+      tips.push(`Tea/coffee can reduce iron absorption — ask your doctor about spacing ${iron.raw} away from hot drinks.`);
     }
     return tips;
   }
 
-  // Dr. Das — AI Wellness Guide (Not a doctor). Checks urgent red flags FIRST!
-  function generateDrDasReply(question) {
+  // Maya: honest rule-based wellness guide (NOT a doctor, NO cloud AI yet)
+  function generateMayaReply(question) {
     if (hasEmergencyRedFlag(question)) {
-      return `Please get real medical help right away.\n\nWhat you mentioned sounds like it could be an urgent symptom. I am an AI Wellness Guide (not a doctor) and cannot diagnose or handle emergencies.\n\n• India: Call 112 or 108\n• US / Canada: Call 911\n• UK: Call 999\n• Or go to the nearest hospital / ask someone nearby to stay with you.`;
+      return `Please get real medical help right away.\n\nWhat you mentioned may be an urgent symptom. I am Maya, a rule-based wellness guide (not a doctor), and cannot handle emergencies.\n\n• India: Call 112 or 108\n• US / Canada: Call 911\n• UK: Call 999\n• Or go to the nearest hospital / ask someone nearby to stay with you.`;
     }
 
     const q = question.toLowerCase();
@@ -1428,186 +1117,63 @@
     const userName = p.name ? ` ${p.name}` : "";
     const targetDate = activeView === "today" ? activeDate : todayISO();
     const dayLabel = prettyDate(targetDate);
+    const hasLog = dayHasAnyLog(targetDate);
     const dayLog = getDayLog(targetDate);
     const score = calcDayScore(targetDate);
     const streaks = calcStreaks();
-    const bmiInfo = calcBMI(p.weightKg, p.heightCm);
-    const routine = buildCustomRoutine();
-    const pendingRoutine = routine.filter((r) => !(dayLog.routineDone || []).includes(r.id));
-    const pendingSupps = state.supplements.filter((s) => !(dayLog.suppsTaken || []).includes(s.id));
-    const takenSupps = state.supplements.filter((s) => (dayLog.suppsTaken || []).includes(s.id));
-    const flagged = state.markers
-      .map((m) => ({ m, ev: evaluateMarker(m) }))
-      .filter((x) => x.ev.status !== "optimal");
-    const optimalMarkers = state.markers
-      .map((m) => ({ m, ev: evaluateMarker(m) }))
-      .filter((x) => x.ev.status === "optimal");
-    const conflicts = detectSupplementConflicts();
-
+    const flagged = state.markers.map((m) => ({ m, ev: evaluateMarker(m) })).filter((x) => x.ev.status !== "optimal");
     const mealNames = (dayLog.food || []).map((f) => `${f.type}: "${f.name}"`);
     const moveNames = (dayLog.movement || []).map((m) => `"${m.name}" (${m.minutes} min)`);
-    const moveMins = (dayLog.movement || []).reduce((s, m) => s + Number(m.minutes || 0), 0);
-    const waterLeft = Math.max(0, p.waterGoal - (dayLog.water || 0));
-    const stepsLeft = Math.max(0, p.stepGoal - (dayLog.steps || 0));
-
-    const buildOneLabReminder = () => {
-      if (flagged.length === 0) return "";
-      const top = flagged[0];
-      return `Keeping your ${top.m.name} (${top.m.value} ${top.m.unit}, ${top.ev.label}) in mind too.`;
-    };
-
-    const buildFoodTieIn = () => {
-      const tips = flagged
-        .map(({ m, ev }) => {
-          const t = ev.status === "low" ? ev.preset.foodTipLow : ev.preset.foodTipHigh;
-          return t ? `For ${m.name} (${ev.label}): ${t}` : null;
-        })
-        .filter(Boolean);
-      const dietLine = p.diet && p.diet !== "Balanced / No restriction"
-        ? `Matching your ${p.diet} preference`
-        : "Simple everyday plate";
-      if (tips.length > 0) return `${dietLine}:\n• ${tips.slice(0, 2).join("\n• ")}`;
-      return `${dietLine}: aim for protein + colorful veggies/fiber + a comfortable carb portion.`;
-    };
+    const takenSupps = state.supplements.filter((s) => (dayLog.suppsTaken || []).includes(s.id));
+    const pendingSupps = state.supplements.filter((s) => !(dayLog.suppsTaken || []).includes(s.id));
+    const conflicts = detectSupplementConflicts();
 
     if (/^(hi|hey|hello|namaste|good morning|good evening|good afternoon|yo)\b/.test(q.trim())) {
-      const nextStep = pendingRoutine[0] ? `Next gentle step: ${pendingRoutine[0].time} — ${pendingRoutine[0].title}.` : "You've checked off your whole routine — lovely consistency!";
-      return `Hey${userName}! Warm check-in from Dr. Das, your AI Wellness Guide (not a doctor).\n\nLooking at ${dayLabel}: score is ${score}% (${mealNames.length} meal(s), ${dayLog.water}/${p.waterGoal} water, ${(dayLog.steps || 0).toLocaleString()} steps, ${dayLog.sleep ? `${dayLog.sleep.hours} hrs sleep` : "sleep not logged yet"}). ${nextStep}\n\nAsk me anything about your meals, routine, sleep, walks, supplements, or lab reports!`;
+      return hasLog
+        ? `Hi${userName}! I'm Maya (rule-based wellness guide, running locally in your browser).\n\nFor ${dayLabel}, you've logged ${mealNames.length} meal(s), ${dayLog.water}/${p.waterGoal} water glasses, and ${(dayLog.steps || 0).toLocaleString()} steps. Ask to summarize your day, supplements, or entered lab values.`
+        : `Hi${userName}! I'm Maya (rule-based wellness guide, running locally in your browser).\n\nYou haven't logged anything for ${dayLabel} yet — try logging 1 glass of water or entering a lab value manually in Records.`;
     }
 
-    if (/thank|thanks|awesome|helpful|great job|nice/.test(q)) {
-      return `Always here for you${userName}! Take things one calm step at a time — you're doing far better than you think.`;
+    if (/how am i doing|check[- ]?in|my day|summary|progress|score|status/.test(q)) {
+      if (!hasLog && state.markers.length === 0) {
+        return `No data logged for ${dayLabel} yet${userName}. Start with one easy step: log today's water, a meal, or one lab value manually in Records.`;
+      }
+      return `Here's your ${dayLabel} summary${userName}${score !== null ? ` (check-in score: ${score}%)` : ""}:\n\n• Food & Water: ${mealNames.length ? mealNames.join(", ") : "no meals logged"} | ${dayLog.water}/${p.waterGoal} water\n• Movement: ${(dayLog.steps || 0).toLocaleString()}/${p.stepGoal.toLocaleString()} steps${moveNames.length ? ` — ${moveNames.join(", ")}` : ""}\n• Sleep: ${dayLog.sleep ? `${dayLog.sleep.hours} hrs (${dayLog.sleep.quality})` : "not logged yet"}\n• Supplements checked: ${takenSupps.length}/${state.supplements.length}\n• Lab values entered: ${state.markers.length} (${flagged.length} outside range)`;
     }
 
-    if (/how am i doing|check[- ]?in|my day|review.*day|today.*sheet|summary|progress|overall|score|status|tell me about today/.test(q)) {
-      const parts = [
-        `• Food & Water: ${mealNames.length ? mealNames.join(", ") : "no meals logged yet"} | ${dayLog.water}/${p.waterGoal} glasses (${streaks.water.current}d streak).`,
-        `• Movement: ${(dayLog.steps || 0).toLocaleString()}/${p.stepGoal.toLocaleString()} steps${moveNames.length ? ` — ${moveNames.join(", ")}` : " (no activity added yet)"} (${streaks.steps.current}d streak).`,
-        `• Sleep: ${dayLog.sleep ? `${dayLog.sleep.hours} hrs (${dayLog.sleep.bedtime}–${dayLog.sleep.wake}, felt ${dayLog.sleep.quality})` : "not logged yet"} (${streaks.sleep.current}d streak).`,
-        `• Supplements: ${takenSupps.length}/${state.supplements.length} taken${pendingSupps.length ? ` — still left: ${pendingSupps.map((s) => s.name).join(", ")}` : " — all done!"}.`
-      ];
-      const labNote = flagged.length
-        ? `\n\nLab connection: ${flagged.map(({ m, ev }) => `${m.name} (${ev.label})`).join(", ")} — which is why I've kept ${pendingRoutine[0] ? `"${pendingRoutine[0].title}"` : "your meal & timing nudges"} front and center.`
-        : `\n\nLab connection: No flagged lab values right now, so focus cleanly on steady daily habits!`;
-      let nextNudge = "";
-      if (waterLeft > 0) nextNudge = `Drink 1–2 glasses of water soon (${waterLeft} left).`;
-      else if (pendingSupps.length) nextNudge = `Check off ${pendingSupps[0].name} (${pendingSupps[0].timing}).`;
-      else if (stepsLeft > 0) nextNudge = `Take an easy 10–15 min walk (${stepsLeft.toLocaleString()} steps left).`;
-      else nextNudge = "Enjoy a calm wind-down tonight!";
-
-      return `Here's your ${dayLabel} check-in${userName} (Harmony: ${score}%):\n\n${parts.join("\n")}${labNote}\n\nMy single easy pick next: ${nextNudge}`;
-    }
-
-    if (/pending|left|remaining|what'?s next|next step|routine|schedule|timeline|timing|shift|adjust|morning|afternoon|evening|night/.test(q) && !/supplement.*conflict|clash/.test(q)) {
-      const doneCount = routine.length - pendingRoutine.length;
-      const pendingText = pendingRoutine.length
-        ? pendingRoutine.map((i) => `• ${i.time} — ${i.title}`).join("\n")
-        : "Everything on today's routine is checked off — awesome job!";
-      const suppText = pendingSupps.length
-        ? `\n\nSupplements still left today:\n• ${pendingSupps.map((s) => `${s.name} (${s.dose}) — ${s.timing}`).join("\n• ")}`
-        : state.supplements.length ? "\n\nSupplements: All checked off for today!" : "";
-      const mealTip = dayLog.food?.length ? `\n\nSince you've already had ${mealNames[0]}, keep your next meal calm and spaced nicely.` : "";
-      return `On ${dayLabel} you've finished ${doneCount}/${routine.length} routine step(s).\n\nStill pending:\n${pendingText}${suppText}${mealTip}\n\nIf you're traveling or eating late, just slide meal-paired vitamins to your next proper meal.`;
-    }
-
-    if (/supplement|pill|tablet|vitamin|dose|conflict|clash|omega|magnesium|calcium|tea|coffee|milk|empty stomach/.test(q)) {
+    if (/supplement|pill|tablet|vitamin|dose|conflict|clash|spacing|timing/.test(q)) {
       if (state.supplements.length === 0) {
-        return `You haven't listed any supplements yet${userName}. Add them inside Today → Supplements (name, dose & timing) and I'll track what's taken, spot clashes, and pair them with your actual meals!`;
+        return `No supplements listed yet${userName}. Add only supplements you actually take (or your doctor recommended) under Today → Supplements to keep track.`;
       }
-      const list = state.supplements.map((s) => {
-        const done = (dayLog.suppsTaken || []).includes(s.id) ? "✓" : "○";
-        return `${done} ${s.name} (${s.dose}) — ${s.timing}`;
-      });
-      const clashText = conflicts.length > 0
-        ? `\n\nTiming heads-up:\n• ${conflicts.join("\n• ")}`
-        : `\n\nGood news — no timing clashes found right now.`;
-      const mealPairing = dayLog.food?.length
-        ? `\n\nMeal pairing check: You logged ${mealNames[mealNames.length - 1]} today — fat-soluble vitamins like D3 and Omega-3 absorb best alongside a balanced meal.`
-        : `\n\nTip: Wait until you eat a meal with a little healthy fat before taking Vitamin D3 or Omega-3.`;
-      return `Here's your ${dayLabel} supplement sheet (${takenSupps.length}/${state.supplements.length} taken):\n\n${list.join("\n")}${clashText}${mealPairing}\n\nNote: Always confirm dose changes with your licensed doctor.`;
-    }
-
-    if (/eat|food|meal|diet|breakfast|lunch|dinner|snack|hungry|craving|protein|carb|water|hydrat|drink|dal|egg|rice|salad|paneer|oats|fruit/.test(q)) {
-      const loggedLine = mealNames.length
-        ? `So far on ${dayLabel}, you logged:\n• ${mealNames.join("\n• ")}`
-        : `You haven't logged any meals on ${dayLabel} yet.`;
-      const waterNote = waterLeft > 0
-        ? `Water is ${dayLog.water}/${p.waterGoal} glasses — having ${Math.min(2, waterLeft)} glass(es) over the next couple hours is an easy win (${streaks.water.current}d streak).`
-        : `You already hit your ${p.waterGoal}-glass water goal today (${streaks.water.current}d streak)!`;
-      const bodyNote = p.goal ? `Since your goal is "${p.goal}", keep the next meal calm, steady, and not rushed.` : "";
-      return `${loggedLine}\n\n${waterNote}\n\n${buildFoodTieIn()}\n\n${bodyNote}`;
-    }
-
-    if (/walk|move|step|exercise|gym|workout|yoga|stretch|active|run|jog|desk|sitting|cardio|strength/.test(q)) {
-      const loggedAct = moveNames.length
-        ? `Logged on ${dayLabel}: ${moveNames.join(", ")} (${moveMins} min total).`
-        : `No activities logged on ${dayLabel} yet.`;
-      const hba1cFlag = flagged.find(({ ev }) => ev.preset.key === "hba1c" || ev.preset.key === "fasting_glucose");
-      const labTie = hba1cFlag
-        ? `\n\nWhy this matters for your reports: With ${hba1cFlag.m.name} at ${hba1cFlag.m.value} ${hba1cFlag.m.unit} (${hba1cFlag.ev.label}), even a calm 10–15 min walk right after lunch or dinner smooths blood sugar beautifully!`
-        : "";
-      const idea = stepsLeft > 0
-        ? `You're ${stepsLeft.toLocaleString()} steps from your ${p.stepGoal.toLocaleString()} goal (${streaks.steps.current}d streak). A gentle ${Math.min(25, Math.max(10, Math.round(stepsLeft / 90)))}-min walk covers it easily!`
-        : `Goal hit today! (${(dayLog.steps || 0).toLocaleString()} steps, ${streaks.steps.current}d streak). A gentle 5-min stretch is plenty.`;
-      return `${loggedAct}\n\n${idea}${labTie}`;
-    }
-
-    if (/sleep|bed|insomnia|wake|nap|rest|wind down|tired|sluggish|energy|fatigue|exhausted|headache|dizzy|stress|anxious|burnout|afternoon|3 pm|groggy|sore/.test(q)) {
-      const sleepLine = dayLog.sleep
-        ? `Last logged sleep (${dayLabel}): ${dayLog.sleep.hours} hrs (${dayLog.sleep.bedtime} → ${dayLog.sleep.wake}), woke up feeling "${dayLog.sleep.quality}"${dayLog.sleep.note ? ` — note: "${dayLog.sleep.note}"` : ""}.`
-        : `Sleep isn't logged for ${dayLabel} yet — adding bedtime & wake time helps me spot energy patterns!`;
-      const clues = [];
-      if (dayLog.sleep && dayLog.sleep.hours < p.sleepGoal) {
-        clues.push(`You slept ${(p.sleepGoal - dayLog.sleep.hours).toFixed(1)} hr under your ${p.sleepGoal} hr target.`);
-      }
-      if ((dayLog.water || 0) < p.waterGoal * 0.5) {
-        clues.push(`Water is still light (${dayLog.water}/${p.waterGoal} glasses) — mild dehydration often feels like tiredness or headaches.`);
-      }
-      if ((dayLog.steps || 0) < 3000) {
-        clues.push(`Movement is light so far (${(dayLog.steps || 0).toLocaleString()} steps) — 5–10 min of daylight walking wakes circulation gently.`);
-      }
-      const energyLab = flagged.find(({ ev }) => ["vitamin_d", "vitamin_b12", "ferritin", "hemoglobin", "tsh"].includes(ev.preset.key));
-      if (energyLab) {
-        clues.push(`From your labs: ${energyLab.m.name} is ${energyLab.m.value} ${energyLab.m.unit} (${energyLab.ev.label}), which is commonly tied to lower energy.`);
-      }
-      const safetyNote = /dizzy|headache|pain|fever/.test(q)
-        ? `\n\nQuick care note: I'm an AI Wellness Guide (not a doctor). If a symptom feels severe, sudden, or keeps coming back, please check in with a licensed doctor.`
-        : "";
-      return `${sleepLine}\n\nWhat stands out today:\n• ${clues.length ? clues.join("\n• ") : "Nothing major looks off today — a glass of water, short stretch, and early wind-down should help!"}\n\nSleep Streak: ${streaks.sleep.current} day(s) (Best: ${streaks.sleep.best}d).${safetyNote}`;
+      const list = state.supplements.map((s) => `${(dayLog.suppsTaken || []).includes(s.id) ? "✓" : "○"} ${s.name} (${s.dose}) — ${s.timing}`);
+      const notes = conflicts.length ? `\n\nQuestions worth asking your doctor/pharmacist:\n• ${conflicts.join("\n• ")}` : `\n\nNo common spacing flags matched your list.`;
+      return `Your ${dayLabel} supplements checklist (${takenSupps.length}/${state.supplements.length} checked):\n\n${list.join("\n")}${notes}`;
     }
 
     if (/lab|report|blood|marker|result|vitamin d|b12|iron|ferritin|hba1c|sugar|glucose|tsh|thyroid|cholesterol|hemoglobin/.test(q)) {
       if (state.markers.length === 0) {
-        return `You haven't saved any lab values yet${userName}. Head to Records to add values like Vitamin D, B12, or HbA1c — meanwhile, looking at ${dayLabel} (${score}% harmony, ${dayLog.water}/${p.waterGoal} water, ${(dayLog.steps || 0).toLocaleString()} steps), I'm right here to help with daily habits too!`;
+        return `You haven't entered any lab values yet${userName}. Heal Track does not auto-read PDFs — go to Records and type in key numbers manually (with your lab's own units and range).`;
       }
-      const lines = flagged.map(({ m, ev }) => {
-        const tip = ev.status === "low" ? ev.preset.foodTipLow : ev.preset.foodTipHigh;
-        return `• ${m.name}: ${m.value} ${m.unit} (${ev.label}) — ${ev.meaning}${tip ? ` Food idea: ${tip}` : ""}`;
+      const lines = state.markers.map((m) => {
+        const ev = evaluateMarker(m);
+        return `• ${m.name}: ${m.value} ${m.unit} (${ev.label} vs ${ev.rangeLabel})`;
       });
-      const optLine = optimalMarkers.length
-        ? `\n\nLooking steady: ${optimalMarkers.map(({ m }) => `${m.name} (${m.value} ${m.unit})`).join(", ")}.`
-        : "";
-      const todayBridge = `\n\nConnecting to ${dayLabel}: ${takenSupps.length}/${state.supplements.length} supplements checked, ${mealNames.length} meal(s) logged, and ${(dayLog.steps || 0).toLocaleString()} steps.${pendingSupps.length ? ` Next easy win: check off ${pendingSupps[0].name}.` : ""}`;
-      return (flagged.length
-        ? `Here's a plain-English summary of your ${flagged.length} marker(s) (review with your doctor for medical decisions):\n\n${lines.join("\n")}${optLine}${todayBridge}`
-        : `Awesome news${userName} — all ${state.markers.length} saved lab marker(s) look optimal!${optLine}${todayBridge}`);
+      return `Here are the ${state.markers.length} lab value(s) you entered manually:\n\n${lines.join("\n")}\n\nBring these questions to your doctor — reference ranges vary by lab, age, and health history.`;
     }
 
-    if (/bmi|weight|height|age|streak|consistency|profile|goal/.test(q)) {
-      const bodyLine = bmiInfo
-        ? `Your profile: ${p.weightKg} kg, ${p.heightCm} cm (${cmToFeetIn(p.heightCm)}) — general BMI ${bmiInfo.bmi} (${bmiInfo.label}). Goal: ${p.goal || "Wellness"} | Diet: ${p.diet || "Balanced"}.`
-        : "You haven't entered your height and weight yet — tap Body Profile in Today (or the gear icon) for smarter targets!";
-      return `${bodyLine}\n\nActive goal streaks:\n• Steps (${p.stepGoal.toLocaleString()}): ${streaks.steps.current}d (Best: ${streaks.steps.best}d)\n• Water (${p.waterGoal} gl): ${streaks.water.current}d (Best: ${streaks.water.best}d)\n• Sleep (${p.sleepGoal} hrs): ${streaks.sleep.current}d (Best: ${streaks.sleep.best}d)\n\nOn ${dayLabel} you're at ${score}% harmony — keep showing up gently!`;
+    if (/eat|food|meal|diet|water|hydrat/.test(q)) {
+      return `${mealNames.length ? `Meals logged for ${dayLabel}: ${mealNames.join(", ")}.` : `No meals logged for ${dayLabel} yet.`}\n\nWater: ${dayLog.water}/${p.waterGoal} glasses (streak: ${streaks.water.current}d).\nGeneral meal idea (${p.diet || "Balanced"}): aim for a comfortable mix of protein, vegetables/fiber, and whole carbs.`;
     }
 
-    const nextAction = pendingSupps.length
-      ? `check off ${pendingSupps[0].name} (${pendingSupps[0].timing})`
-      : waterLeft > 0
-        ? `sip ${Math.min(2, waterLeft)} more glass(es) of water`
-        : stepsLeft > 0
-          ? `fit in a quick ${Math.min(20, Math.max(10, Math.round(stepsLeft / 90)))}-min walk`
-          : "wind down nicely tonight";
-    return `I've got both your ${dayLabel} sheet and reports open${userName}! Here's the quick picture:\n\n• Today: ${score}% harmony · ${mealNames.length} meal(s) · ${dayLog.water}/${p.waterGoal} water · ${(dayLog.steps || 0).toLocaleString()} steps · ${dayLog.sleep ? `${dayLog.sleep.hours}h sleep` : "sleep not logged"}\n• Reports: ${flagged.length ? flagged.map(({ m, ev }) => `${m.name} (${ev.label})`).join(", ") : "no flagged markers"}\n• Easy next step: ${nextAction}.\n\nAsk me about a meal, energy, sleep, a supplement timing, or a lab value. ${buildOneLabReminder()}`;
+    if (/walk|move|step|exercise|yoga|stretch|workout/.test(q)) {
+      return `${moveNames.length ? `Logged today: ${moveNames.join(", ")}.` : `No activity logged for ${dayLabel} yet.`}\n\nSteps: ${(dayLog.steps || 0).toLocaleString()} / ${p.stepGoal.toLocaleString()} (streak: ${streaks.steps.current}d).\nEasy idea: a relaxed 10–15 min walk or 5-min stretch break.`;
+    }
+
+    if (/sleep|bed|tired|energy|wind down|rest/.test(q)) {
+      return `${dayLog.sleep ? `Last logged sleep (${dayLabel}): ${dayLog.sleep.hours} hrs (${dayLog.sleep.quality}).` : `Sleep isn't logged for ${dayLabel} yet.`}\n\nGeneral wind-down idea: dimming screens 20–30 minutes before bed and keeping similar sleep/wake times often helps steady energy.`;
+    }
+
+    return `I'm Maya, a rule-based wellness guide running built-in scripts in this browser (no cloud AI yet).${hasLog ? ` I can see ${dayLabel}'s logs (${dayLog.water} water, ${(dayLog.steps || 0).toLocaleString()} steps, ${mealNames.length} meal(s)).` : " Start by logging a glass of water, meal, or lab value."}\n\nTry asking:\n• "How am I doing today?"\n• "Summarize my lab values"\n• "Check my supplement spacing"\n• "Tips for winding down tonight"`;
   }
 
   // Toast helper
@@ -1618,25 +1184,24 @@
     el.textContent = msg;
     el.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 3000);
   }
 
-  // Navigation switching
-  function switchView(viewName, pillarFocus = null) {
-    if (viewName !== "drdas" && voiceModeOpen) {
-      closeVoiceMode();
-    }
+  // View switching with REAL routes
+  function switchView(viewName, pillarFocus = null, options = {}) {
+    const safeView = ROUTES[viewName] ? viewName : "home";
+    if (safeView !== "chat" && voiceModeOpen) closeVoiceMode();
     if (isListening) stopListening();
-    activeView = viewName;
-    document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${viewName}`));
-    document.querySelectorAll("[data-nav]").forEach((btn) => {
-      if (btn.classList.contains("nav-link") || btn.classList.contains("mobile-nav-btn") || btn.id === "drDasNavBtn") {
-        btn.classList.toggle("active", btn.dataset.nav === viewName);
+    activeView = safeView;
+    if (!options.skipRoutePush) pushRoute(safeView, Boolean(options.replaceRoute));
+
+    document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${safeView}`));
+    document.querySelectorAll("[data-nav]").forEach((el) => {
+      if (el.classList.contains("nav-link") || el.classList.contains("mobile-nav-btn") || el.id === "mayaNavBtn") {
+        el.classList.toggle("active", el.dataset.nav === safeView);
       }
     });
-    if (pillarFocus && viewName === "today") {
-      switchPillarTab(pillarFocus);
-    }
+    if (pillarFocus && safeView === "today") switchPillarTab(pillarFocus);
     syncFloatingWidgetUI();
     renderAll();
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -1647,41 +1212,206 @@
     document.querySelectorAll(".pillar-pane").forEach((p) => p.classList.toggle("active", p.id === `pane-${pillar}`));
   }
 
+  // ================= LOCAL PROFILE MODAL =================
+  function renderProfileUI() {
+    const navBtn = document.getElementById("profileNavBtn");
+    const avatar = document.getElementById("profileNavAvatar");
+    const label = document.getElementById("profileNavLabel");
+    const chatPill = document.getElementById("chatModePill");
+    const unsavedBanner = document.getElementById("unsavedBanner");
+    const unsavedText = document.getElementById("unsavedBannerText");
+    const backupBanner = document.getElementById("backupNudgeBanner");
+
+    if (activeProfile) {
+      const displayName = state.profile.name || activeProfile.name || "Profile";
+      navBtn.classList.add("signed-in");
+      avatar.hidden = false;
+      avatar.textContent = displayName.charAt(0).toUpperCase();
+      label.textContent = displayName.length > 12 ? displayName.slice(0, 12) : displayName;
+      if (chatPill) {
+        chatPill.textContent = "Saved on this device only";
+        chatPill.classList.remove("guest");
+      }
+      if (unsavedBanner) unsavedBanner.hidden = true;
+
+      // Calm Backup Nudge if user has local data and hasn't backed up in 7+ days
+      if (backupBanner) {
+        const hasData = hasAnyUserActivity();
+        const today = todayISO();
+        const daysSinceBackup = state.lastBackupAt
+          ? Math.floor((Date.now() - new Date(state.lastBackupAt).getTime()) / (1000 * 60 * 60 * 24))
+          : 999;
+        const shouldNudge = hasData && daysSinceBackup >= 7 && state.backupNudgeDismissedDate !== today;
+        backupBanner.hidden = !shouldNudge;
+      }
+    } else {
+      navBtn.classList.remove("signed-in");
+      avatar.hidden = true;
+      label.textContent = "Create Local Profile";
+      if (chatPill) {
+        chatPill.textContent = "Unsaved preview";
+        chatPill.classList.add("guest");
+      }
+      if (backupBanner) backupBanner.hidden = true;
+      if (unsavedBanner) {
+        unsavedBanner.hidden = false;
+        unsavedBanner.classList.toggle("has-unsaved", unsavedDirty);
+        unsavedText.innerHTML = unsavedDirty
+          ? `<strong>Unsaved changes:</strong> Refreshing clears this preview. Create a <strong>local-only profile (no password)</strong> to save in this browser.`
+          : `<strong>Unsaved preview:</strong> Entries stay only until you refresh. Create a <strong>local-only profile (no password)</strong> to save in this browser.`;
+      }
+    }
+
+    const acctCard = document.getElementById("accountStatusCard");
+    if (acctCard) {
+      if (activeProfile) {
+        const displayName = state.profile.name || activeProfile.name;
+        acctCard.className = "account-status-card signed-in";
+        acctCard.innerHTML = `
+          <div class="acct-meta">
+            <strong>${escapeHtml(displayName)} (Local-Only Profile)</strong>
+            <span>Saved on this device only &bull; No password &bull; No cloud sync</span>
+          </div>
+          <button class="btn btn-outline btn-sm" id="switchProfileBtn" type="button">Switch / Exit</button>
+        `;
+      } else {
+        acctCard.className = "account-status-card guest";
+        acctCard.innerHTML = `
+          <div class="acct-meta">
+            <strong>Unsaved preview</strong>
+            <span>Create a local-only profile (no password) to save on this device</span>
+          </div>
+          <button class="btn btn-primary btn-sm" id="settingsCreateProfileBtn" type="button">Create Profile</button>
+        `;
+      }
+    }
+
+    const exportBtn = document.getElementById("exportDataBtn");
+    if (exportBtn) exportBtn.disabled = !activeProfile;
+    const legalExportBtn = document.getElementById("legalExportBtn");
+    if (legalExportBtn) legalExportBtn.disabled = !activeProfile;
+    const importInput = document.getElementById("importDataInput");
+    if (importInput) importInput.disabled = !activeProfile;
+    const lastBackupEl = document.getElementById("lastBackupStatus");
+    if (lastBackupEl) {
+      lastBackupEl.textContent = state.lastBackupAt
+        ? `Last backup: ${new Date(state.lastBackupAt).toLocaleDateString()}`
+        : "Last backup: Never exported (recommended weekly)";
+    }
+    const delBtn = document.getElementById("deleteProfileBtn");
+    if (delBtn) delBtn.textContent = activeProfile ? "Delete Local Profile & Data" : "Clear Unsaved Preview";
+  }
+
+  function openLocalProfileModal() {
+    const profiles = getProfiles();
+    const wrap = document.getElementById("existingProfilesWrap");
+    const listEl = document.getElementById("savedProfilesList");
+    if (profiles.length > 0) {
+      wrap.hidden = false;
+      listEl.innerHTML = profiles.map((p) => `
+        <button class="saved-profile-chip ${activeProfile && activeProfile.id === p.id ? "active" : ""}" type="button" data-select-profile="${escapeHtml(p.id)}">
+          <span class="auth-nav-avatar">${escapeHtml((p.name || "P").charAt(0).toUpperCase())}</span>
+          <span>${escapeHtml(p.name)}</span>
+        </button>
+      `).join("");
+    } else {
+      wrap.hidden = true;
+    }
+    document.getElementById("localProfileModal").hidden = false;
+    document.getElementById("localProfileNameInput").focus();
+  }
+
+  function openLegalModal(tab = "privacy") {
+    document.querySelectorAll("[data-legal-tab]").forEach((t) => t.classList.toggle("active", t.dataset.legalTab === tab));
+    document.getElementById("legalPrivacyPane").hidden = tab !== "privacy";
+    document.getElementById("legalTermsPane").hidden = tab !== "terms";
+    document.getElementById("legalModalTitle").textContent = tab === "terms" ? "Terms of Use" : "Privacy Policy";
+    document.getElementById("legalModal").hidden = false;
+  }
+
+  function handleDeleteMyData() {
+    if (activeProfile) {
+      const ok = confirm(`Permanently delete local profile "${activeProfile.name}" and ALL its saved logs, lab values, files, and chat history from this browser?\n\nThis cannot be undone.`);
+      if (!ok) return;
+      const list = getProfiles().filter((p) => p.id !== activeProfile.id);
+      saveProfiles(list);
+      try { localStorage.removeItem(profileDataKey(activeProfile.id)); } catch { /* ignore */ }
+      setActiveProfileId(null);
+      activeProfile = null;
+      unsavedDirty = false;
+      emergencyAlertActive = false;
+      clearEditModes();
+      state = buildEmptyState();
+      document.getElementById("settingsModal").hidden = true;
+      document.getElementById("legalModal").hidden = true;
+      switchView("home");
+      showToast("Local profile and all data permanently deleted.");
+    } else {
+      const ok = confirm("Clear all unsaved preview entries?");
+      if (!ok) return;
+      unsavedDirty = false;
+      emergencyAlertActive = false;
+      clearEditModes();
+      state = buildEmptyState();
+      document.getElementById("settingsModal").hidden = true;
+      document.getElementById("legalModal").hidden = true;
+      renderAll();
+      showToast("Unsaved preview cleared.");
+    }
+  }
+
+  function exportJsonBackup() {
+    if (!activeProfile) {
+      showToast("Create a local profile first to export a backup.");
+      return;
+    }
+    state.lastBackupAt = new Date().toISOString();
+    saveState();
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `heal-track-backup-${todayISO()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    renderProfileUI();
+    showToast("Backup downloaded safely!");
+  }
+
   // ================= RENDER FUNCTIONS =================
 
   function renderSampleBanner() {
     const banner = document.getElementById("sampleBanner");
     if (!banner) return;
-    banner.hidden = !(currentUser && state.isSample && !state.bannerDismissed);
+    banner.hidden = !(state.isSample && !state.bannerDismissed);
   }
 
   function renderHome() {
     const today = getDayLog(todayISO());
+    const hasToday = dayHasAnyLog(todayISO());
     const score = calcDayScore(todayISO());
     const flagged = state.markers.map((m) => ({ m, ev: evaluateMarker(m) })).filter((x) => x.ev.status !== "optimal");
     const name = state.profile.name ? `, ${state.profile.name}` : "";
-    const hour = new Date().getHours();
-    const greetWord = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 
-    document.getElementById("heroGreeting").textContent = `${greetWord}${name}`;
-    document.getElementById("heroDate").textContent = `${prettyDate(todayISO())}'s Snapshot`;
-    document.getElementById("heroScoreText").textContent = `${score}%`;
+    document.getElementById("heroGreeting").textContent = hasToday ? `Today${name}` : `Welcome${name}`;
+    document.getElementById("heroDate").textContent = hasToday ? "Today's Snapshot" : "Start Your Day";
+    document.getElementById("heroScoreText").textContent = score !== null ? `${score}%` : "—";
 
     const circ = 138.2;
-    document.getElementById("heroProgressCircle").style.strokeDashoffset = String(circ - (circ * score) / 100);
+    document.getElementById("heroProgressCircle").style.strokeDashoffset = score !== null ? String(circ - (circ * score) / 100) : String(circ);
 
-    document.getElementById("heroFloatLab").textContent = flagged.length
-      ? `${flagged.length} lab flag${flagged.length > 1 ? "s" : ""} active`
-      : `${state.markers.length} report${state.markers.length === 1 ? "" : "s"} tracked`;
-    document.getElementById("heroFloatRoutine").textContent = `${buildCustomRoutine().length} custom timings`;
+    document.getElementById("heroFloatLab").textContent = state.markers.length
+      ? `${state.markers.length} lab value${state.markers.length > 1 ? "s" : ""} entered`
+      : "No lab values yet";
+    document.getElementById("heroFloatRoutine").textContent = hasToday ? "Today logged" : "Start with 1 step";
 
     const suppDone = today.suppsTaken?.length || 0;
     const suppTotal = state.supplements.length;
     const previewData = [
-      { label: "Food & Water", val: `${today.food?.length || 0} meals · ${today.water}/${state.profile.waterGoal}w`, color: PILLARS.food.color },
-      { label: "Movement", val: `${(today.steps || 0).toLocaleString()} steps`, color: PILLARS.movement.color },
-      { label: "Sleep", val: today.sleep ? `${today.sleep.hours} hrs` : "Log sleep", color: PILLARS.sleep.color },
-      { label: "Supplements", val: suppTotal ? `${suppDone}/${suppTotal} taken` : "Add list", color: PILLARS.supplements.color }
+      { label: "Food & Water", val: (today.food.length || today.water) ? `${today.food.length}m · ${today.water}w` : "Log first meal", color: PILLARS.food.color },
+      { label: "Movement", val: (today.steps || today.movement.length) ? `${(today.steps || 0).toLocaleString()} steps` : "Not logged yet", color: PILLARS.movement.color },
+      { label: "Sleep", val: today.sleep ? `${today.sleep.hours} hrs` : "Not logged yet", color: PILLARS.sleep.color },
+      { label: "Supplements", val: suppTotal ? `${suppDone}/${suppTotal} taken` : "None added yet", color: PILLARS.supplements.color }
     ];
     document.getElementById("heroPreviewPillars").innerHTML = previewData.map((p) => `
       <div class="mini-pillar">
@@ -1690,22 +1420,16 @@
       </div>
     `).join("");
 
-    let tip = "Everything looks steady — keep sipping water and enjoy a calm evening walk.";
-    if (flagged.length > 0 && flagged[0].ev.preset.key === "vitamin_d") {
-      tip = `Vitamin D is ${flagged[0].m.value} ${flagged[0].m.unit} (${flagged[0].ev.label}). Take D3 with breakfast + 10 min daylight today!`;
-    } else if ((today.water || 0) < state.profile.waterGoal / 2) {
-      tip = `Quick win: 2 glasses of water over the next hour will help steady your afternoon focus.`;
-    } else if (!today.sleep) {
-      tip = `Log last night's sleep inside Today so I can fine-tune your energy tips.`;
-    }
-    document.getElementById("heroCoachTip").textContent = tip;
+    document.getElementById("heroCoachTip").textContent = hasToday
+      ? `You've started today (${today.water}/${state.profile.waterGoal} water, ${today.food.length} meal(s)). Keep it simple.`
+      : "Log your first meal, water glass, or lab value to get a gentle next step.";
 
     const moveMins = (today.movement || []).reduce((s, m) => s + Number(m.minutes || 0), 0);
     const homeStats = {
-      food: `${today.food?.length || 0} meals · ${today.water} glasses`,
-      movement: `${(today.steps || 0).toLocaleString()} steps · ${moveMins} min`,
+      food: (today.food.length || today.water) ? `${today.food.length} meals · ${today.water} glasses` : "Log your first meal",
+      movement: (today.steps || moveMins) ? `${(today.steps || 0).toLocaleString()} steps · ${moveMins} min` : "Log a short walk",
       sleep: today.sleep ? `${today.sleep.hours} hrs · ${today.sleep.quality}` : "Not logged yet",
-      supplements: suppTotal ? `${suppDone}/${suppTotal} taken today` : "0 added yet"
+      supplements: suppTotal ? `${suppDone}/${suppTotal} checked` : "None added yet"
     };
     document.getElementById("homePillarsGrid").innerHTML = Object.values(PILLARS).map((p) => `
       <button class="pillar-card" type="button" data-open-pillar="${p.id}">
@@ -1714,93 +1438,98 @@
         <p>${escapeHtml(p.desc)}</p>
         <div class="pillar-card-stat" style="color:${p.color}">
           <span>${escapeHtml(homeStats[p.id])}</span>
-          <span>Log &rarr;</span>
+          <span>Open &rarr;</span>
         </div>
       </button>
     `).join("");
 
+    // Dark Bento Dashboard (honest empty states!)
     const darkArc = 289;
-    document.getElementById("darkGaugeArc").style.strokeDashoffset = String(darkArc - (darkArc * score) / 100);
-    document.getElementById("darkGaugeVal").textContent = String(score);
-    document.getElementById("darkGaugeFoot").textContent = score >= 75 ? "Strong calm rhythm" : score >= 45 ? "Nice momentum today" : "Easy start — pick 1 win";
+    document.getElementById("darkGaugeArc").style.strokeDashoffset = score !== null ? String(darkArc - (darkArc * score) / 100) : String(darkArc);
+    document.getElementById("darkGaugeVal").textContent = score !== null ? String(score) : "—";
+    document.getElementById("darkGaugeFoot").textContent = score !== null ? "Based on today's logs" : "Log today to start";
 
     const days = Array.from({ length: 7 }, (_, i) => shiftDate(todayISO(), i - 6));
+    const anyLoggedInWeek = days.some((iso) => dayHasAnyLog(iso));
+    document.getElementById("homeMiniBarsFoot").textContent = anyLoggedInWeek ? "Based strictly on logged days" : "No days logged yet";
     document.getElementById("homeMiniBars").innerHTML = days.map((iso) => {
       const s = calcDayScore(iso);
       const isT = iso === todayISO();
       return `
-        <div class="mbar-col" title="${prettyDate(iso)}: ${s}%">
-          <div class="mbar ${isT ? "today" : ""}" style="height:${Math.max(10, s)}%"></div>
+        <div class="mbar-col" title="${prettyDate(iso)}: ${s !== null ? `${s}%` : "No logs"}">
+          <div class="mbar ${s === null ? "empty" : ""} ${isT && s !== null ? "today" : ""}" style="height:${s !== null ? Math.max(10, s) : 6}%"></div>
           <span class="mbar-lbl">${escapeHtml(shortDayLabel(iso).slice(0, 2))}</span>
         </div>
       `;
     }).join("");
 
-    document.getElementById("homeActiveFlags").innerHTML = flagged.length
-      ? flagged.slice(0, 3).map(({ m, ev }) => `
-          <div class="dark-flag-pill">
-            <span><strong>${escapeHtml(m.name)}</strong> &bull; ${escapeHtml(m.value)} ${escapeHtml(m.unit)}</span>
-            <span class="badge-status status-${ev.status}">${escapeHtml(ev.label)}</span>
-          </div>
-        `).join("")
-      : `<div class="dark-flag-pill"><span>All saved lab markers look steady!</span><span class="badge-status status-optimal">Clear</span></div>`;
+    document.getElementById("homeActiveFlags").innerHTML = state.markers.length
+      ? state.markers.slice(0, 3).map((m) => {
+          const ev = evaluateMarker(m);
+          return `
+            <div class="dark-flag-pill">
+              <span><strong>${escapeHtml(m.name)}</strong> &bull; ${escapeHtml(m.value)} ${escapeHtml(m.unit)}</span>
+              <span class="badge-status status-${ev.status}">${escapeHtml(ev.label)}</span>
+            </div>
+          `;
+        }).join("")
+      : `<div class="dark-flag-pill"><span>No lab values entered yet — add one manually in Records.</span></div>`;
 
-    document.getElementById("promoCtxFood").textContent = `${today.food?.length || 0} meals, ${today.water}/${state.profile.waterGoal} glasses water`;
-    document.getElementById("promoCtxMove").textContent = `${(today.steps || 0).toLocaleString()} / ${state.profile.stepGoal.toLocaleString()} steps`;
+    document.getElementById("promoCtxFood").textContent = (today.food.length || today.water) ? `${today.food.length} meals, ${today.water}/${state.profile.waterGoal}w` : "No meals logged yet";
+    document.getElementById("promoCtxMove").textContent = (today.steps || moveMins) ? `${(today.steps || 0).toLocaleString()} steps` : "No activity logged yet";
     document.getElementById("promoCtxSleep").textContent = today.sleep ? `${today.sleep.hours} hrs (${today.sleep.quality})` : "Not logged yet";
-    document.getElementById("promoCtxLabs").textContent = `${flagged.length} flag(s) · ${suppDone}/${suppTotal} supplements`;
+    document.getElementById("promoCtxLabs").textContent = (state.markers.length || suppTotal) ? `${state.markers.length} value(s) · ${suppDone}/${suppTotal} supp` : "None entered yet";
   }
 
   function renderToday() {
-    const dateInput = document.getElementById("activeDateInput");
-    dateInput.value = activeDate;
-
+    document.getElementById("activeDateInput").value = activeDate;
     const p = state.profile;
     const name = p.name ? `, ${p.name}` : "";
-    document.getElementById("todayGreeting").textContent =
-      activeDate === todayISO() ? `Today's Health Plan${name}` : `${prettyDate(activeDate)}'s Health Plan`;
+    document.getElementById("todayGreeting").textContent = activeDate === todayISO() ? `Today's Tracker${name}` : `${prettyDate(activeDate)}'s Tracker`;
 
-    // Compact Body Profile pill in Today header (replaces cluttered full-width strip!)
+    // First-step onboarding strip when completely empty
+    const firstStepBar = document.getElementById("todayFirstStepBar");
+    if (firstStepBar) firstStepBar.hidden = hasAnyUserActivity();
+
+    // Compact Reminders pill count
+    const remCount = countEnabledReminders();
+    const remLabel = document.getElementById("remindersBtnLabel");
+    if (remLabel) remLabel.textContent = remCount > 0 ? `Reminders (${remCount})` : "Reminders";
+
+    // Compact Body Profile pill
     const profBtn = document.getElementById("todayProfileBtn");
     const profLabel = document.getElementById("todayProfileBtnLabel");
     const profDot = document.getElementById("todayProfileDot");
     const bmiInfo = calcBMI(p.weightKg, p.heightCm);
-    if (profBtn && profLabel && profDot) {
-      if (p.weightKg && p.heightCm && bmiInfo) {
-        profBtn.classList.remove("needs-setup");
-        profDot.hidden = true;
-        profLabel.textContent = `Profile · BMI ${bmiInfo.bmi}`;
-      } else {
-        profBtn.classList.add("needs-setup");
-        profDot.hidden = false;
-        profLabel.textContent = "Set Up Profile";
-      }
+    if (p.weightKg && p.heightCm && bmiInfo) {
+      profBtn.classList.remove("needs-setup");
+      profDot.hidden = true;
+      profLabel.textContent = `Profile · BMI ${bmiInfo.bmi}`;
+    } else {
+      profBtn.classList.add("needs-setup");
+      profDot.hidden = false;
+      profLabel.textContent = "Body Profile";
     }
 
     const log = getDayLog(activeDate);
+    const hasLog = dayHasAnyLog(activeDate);
     const score = calcDayScore(activeDate);
     const arc = 226.2;
-    document.getElementById("todayScoreArc").style.strokeDashoffset = String(arc - (arc * score) / 100);
-    document.getElementById("todayScoreNum").textContent = `${score}%`;
+    document.getElementById("todayScoreArc").style.strokeDashoffset = score !== null ? String(arc - (arc * score) / 100) : String(arc);
+    document.getElementById("todayScoreNum").textContent = score !== null ? `${score}%` : "—";
+    document.getElementById("todayScoreHeadline").textContent = !hasLog ? "Ready when you are" : score >= 75 ? "Steady day logged" : "Nice start today";
+    document.getElementById("todayScoreSub").textContent = !hasLog
+      ? "Log your first meal, water, walk, or sleep entry to start."
+      : `${log.food.length} meal(s) · ${log.water}/${p.waterGoal} water · ${(log.steps || 0).toLocaleString()} steps`;
 
-    const headline =
-      score >= 80 ? "Steady, calm consistency!"
-      : score >= 50 ? "Nice groove going today"
-      : score > 0 ? "Good start — pick 1 easy win"
-      : "Ready for a fresh, gentle day";
-    document.getElementById("todayScoreHeadline").textContent = headline;
-    document.getElementById("todayScoreSub").textContent =
-      `${log.food.length} meal(s) · ${log.water}/${p.waterGoal} water · ${(log.steps || 0).toLocaleString()} steps`;
-
-    // Quick Stats Cards
     const suppDone = log.suppsTaken.length;
     const suppTotal = state.supplements.length;
     const moveMins = log.movement.reduce((s, m) => s + Number(m.minutes || 0), 0);
     const qStats = [
-      { label: "Food & Water", val: `${log.water}/${p.waterGoal}`, sub: `${log.food.length} meal(s) logged`, color: PILLARS.food.color },
-      { label: "Movement", val: (log.steps || 0).toLocaleString(), sub: `${moveMins} active min`, color: PILLARS.movement.color },
+      { label: "Food & Water", val: `${log.water}/${p.waterGoal}`, sub: log.food.length ? `${log.food.length} meal(s) logged` : "Log first meal", color: PILLARS.food.color },
+      { label: "Movement", val: (log.steps || 0).toLocaleString(), sub: moveMins ? `${moveMins} active min` : "Log a walk", color: PILLARS.movement.color },
       { label: "Sleep", val: log.sleep ? `${log.sleep.hours}h` : "—", sub: log.sleep ? log.sleep.quality : "Not logged", color: PILLARS.sleep.color },
-      { label: "Supplements", val: `${suppDone}/${suppTotal}`, sub: suppTotal ? "checked today" : "add in tab", color: PILLARS.supplements.color }
+      { label: "Supplements", val: suppTotal ? `${suppDone}/${suppTotal}` : "—", sub: suppTotal ? "checked today" : "None added", color: PILLARS.supplements.color }
     ];
     document.getElementById("todayQuickStats").innerHTML = qStats.map((q) => `
       <div class="qstat-card">
@@ -1810,73 +1539,41 @@
       </div>
     `).join("");
 
-    // Streaks Summary inside Collapsible Accordion
     const streaks = calcStreaks();
     const summaryText = document.getElementById("trendsSummaryText");
     if (summaryText) {
-      summaryText.textContent = `Steps: ${streaks.steps.current}d · Water: ${streaks.water.current}d · Sleep: ${streaks.sleep.current}d`;
+      summaryText.textContent = (streaks.steps.current || streaks.water.current || streaks.sleep.current)
+        ? `Steps: ${streaks.steps.current}d · Water: ${streaks.water.current}d · Sleep: ${streaks.sleep.current}d`
+        : "No streaks yet — log a day to start";
     }
 
     const todayLog = getDayLog(todayISO());
     const streakDefs = [
-      {
-        label: "Steps Streak",
-        goalText: `${p.stepGoal.toLocaleString()} steps/day`,
-        color: PILLARS.movement.color,
-        pct: Math.min(100, Math.round(((todayLog.steps || 0) / Math.max(1, p.stepGoal)) * 100)),
-        data: streaks.steps
-      },
-      {
-        label: "Water Streak",
-        goalText: `${p.waterGoal} glasses/day`,
-        color: PILLARS.food.color,
-        pct: Math.min(100, Math.round(((todayLog.water || 0) / Math.max(1, p.waterGoal)) * 100)),
-        data: streaks.water
-      },
-      {
-        label: "Sleep Streak",
-        goalText: `${p.sleepGoal} hrs/night`,
-        color: PILLARS.sleep.color,
-        pct: Math.min(100, Math.round((((todayLog.sleep?.hours) || 0) / Math.max(1, p.sleepGoal)) * 100)),
-        data: streaks.sleep
-      }
+      { label: "Steps Streak", goalText: `${p.stepGoal.toLocaleString()}/day`, color: PILLARS.movement.color, pct: Math.min(100, Math.round(((todayLog.steps || 0) / Math.max(1, p.stepGoal)) * 100)), data: streaks.steps },
+      { label: "Water Streak", goalText: `${p.waterGoal}/day`, color: PILLARS.food.color, pct: Math.min(100, Math.round(((todayLog.water || 0) / Math.max(1, p.waterGoal)) * 100)), data: streaks.water },
+      { label: "Sleep Streak", goalText: `${p.sleepGoal} hrs`, color: PILLARS.sleep.color, pct: Math.min(100, Math.round((((todayLog.sleep?.hours) || 0) / Math.max(1, p.sleepGoal)) * 100)), data: streaks.sleep }
     ];
     document.getElementById("todayStreaksGrid").innerHTML = streakDefs.map((s) => `
       <div class="streak-card ${s.data.current > 0 ? "active-streak" : ""}">
         <div class="streak-top">
           <span class="streak-label"><span class="qstat-dot" style="background:${s.color}"></span>${escapeHtml(s.label)}</span>
-          <span class="streak-badge">${s.data.hitToday ? "Goal Hit Today ✓" : escapeHtml(s.goalText)}</span>
+          <span class="streak-badge">${s.data.hitToday ? "Hit Today ✓" : escapeHtml(s.goalText)}</span>
         </div>
         <div class="streak-main">
           <span class="streak-count">${s.data.current}<small>day${s.data.current === 1 ? "" : "s"}</small></span>
           <span class="streak-best">Best: ${s.data.best}d</span>
         </div>
-        <div class="streak-bar">
-          <div class="streak-bar-fill" style="width:${s.pct}%;background:${s.color}"></div>
-        </div>
+        <div class="streak-bar"><div class="streak-bar-fill" style="width:${s.pct}%;background:${s.color}"></div></div>
       </div>
     `).join("");
 
-    // 1-Tap Quick Meal Chips
-    const mealChips = getQuickMealPresets();
-    const foodChipsEl = document.getElementById("foodQuickChips");
-    if (foodChipsEl) {
-      foodChipsEl.innerHTML = mealChips.map((m) => `
-        <button class="quick-chip-btn food-chip" type="button" data-quick-food="${escapeHtml(m.name)}" data-quick-feel="${escapeHtml(m.feel)}" title="Tap to add ${escapeHtml(m.name)}">
-          + ${escapeHtml(m.label)}
-        </button>
-      `).join("");
-    }
-
-    // 1-Tap Quick Movement Presets
-    const moveChipsEl = document.getElementById("moveQuickChips");
-    if (moveChipsEl) {
-      moveChipsEl.innerHTML = QUICK_MOVE_PRESETS.map((m, idx) => `
-        <button class="quick-chip-btn move-chip" type="button" data-quick-move-idx="${idx}">
-          + ${escapeHtml(m.label)}
-        </button>
-      `).join("");
-    }
+    // 1-Tap Quick Chips
+    document.getElementById("foodQuickChips").innerHTML = getQuickMealPresets().map((m) => `
+      <button class="quick-chip-btn food-chip" type="button" data-quick-food="${escapeHtml(m.name)}" data-quick-feel="${escapeHtml(m.feel)}">+ ${escapeHtml(m.label)}</button>
+    `).join("");
+    document.getElementById("moveQuickChips").innerHTML = QUICK_MOVE_PRESETS.map((m, idx) => `
+      <button class="quick-chip-btn move-chip" type="button" data-quick-move-idx="${idx}">+ ${escapeHtml(m.label)}</button>
+    `).join("");
 
     // Food & Water
     document.getElementById("waterCountText").textContent = String(log.water || 0);
@@ -1889,12 +1586,12 @@
               <span>${escapeHtml(f.type)} &bull; ${escapeHtml(f.feel)} &bull; ${escapeHtml(f.time || "")}</span>
             </div>
             <div class="log-actions">
-              <button class="log-edit" type="button" data-edit-food="${escapeHtml(f.id)}" aria-label="Edit meal">Edit</button>
+              <button class="log-edit" type="button" data-edit-food="${escapeHtml(f.id)}">Edit</button>
               <button class="log-delete" type="button" data-del-food="${escapeHtml(f.id)}" aria-label="Delete meal">&times;</button>
             </div>
           </div>
         `).join("")
-      : `<div class="empty-state">No meals logged for ${prettyDate(activeDate)} yet. Tap a 1-tap meal chip or type one above!</div>`;
+      : `<div class="empty-state">Log your first meal to start — tap a 1-tap chip or type above.</div>`;
 
     // Movement
     document.getElementById("stepsCountText").textContent = (log.steps || 0).toLocaleString();
@@ -1907,12 +1604,12 @@
               <span>${escapeHtml(m.minutes)} min &bull; ${escapeHtml(m.intensity)} &bull; ${escapeHtml(m.time || "")}</span>
             </div>
             <div class="log-actions">
-              <button class="log-edit" type="button" data-edit-move="${escapeHtml(m.id)}" aria-label="Edit activity">Edit</button>
+              <button class="log-edit" type="button" data-edit-move="${escapeHtml(m.id)}">Edit</button>
               <button class="log-delete" type="button" data-del-move="${escapeHtml(m.id)}" aria-label="Delete activity">&times;</button>
             </div>
           </div>
         `).join("")
-      : `<div class="empty-state">No movement logged yet — tap "10 min walk" above for an easy start!</div>`;
+      : `<div class="empty-state">No movement logged yet — tap "10 min walk" above to start.</div>`;
 
     // Sleep
     const badge = document.getElementById("sleepSummaryBadge");
@@ -1923,16 +1620,14 @@
       document.getElementById("sleepQuality").value = log.sleep.quality;
       document.getElementById("sleepNote").value = log.sleep.note || "";
       document.getElementById("sleepCoachNote").innerHTML =
-        log.sleep.hours >= p.sleepGoal
-          ? `<strong>Dr. Das tip:</strong> Nice rest! ${log.sleep.hours} hrs hits your goal — enjoy steady energy today.`
-          : `<strong>Dr. Das tip:</strong> You got ${log.sleep.hours} hrs (just ${(p.sleepGoal - log.sleep.hours).toFixed(1)} hr shy). Go easy on afternoon caffeine and aim to dim lights 20 min earlier tonight.`;
+        `<strong>General note:</strong> Logged ${log.sleep.hours} hrs (${escapeHtml(log.sleep.quality)}). <em>${INLINE_DISCLAIMER}</em>`;
     } else {
       badge.textContent = "Not logged yet";
       document.getElementById("sleepCoachNote").innerHTML =
-        `<strong>Coach tip:</strong> Consistent sleep and wake times within 30 minutes help steady your morning energy better than sleeping in late.`;
+        `<strong>General note:</strong> Consistent sleep and wake times often support steadier energy. <em>${INLINE_DISCLAIMER}</em>`;
     }
 
-    // Supplements Checklist
+    // Supplements
     document.getElementById("suppChecklist").innerHTML = state.supplements.length
       ? state.supplements.map((s) => {
           const taken = log.suppsTaken.includes(s.id);
@@ -1941,11 +1636,9 @@
             return `
               <div class="supp-row editing">
                 <form class="supp-inline-edit" data-save-supp-form="${escapeHtml(s.id)}">
-                  <input type="text" name="editSuppName" value="${escapeHtml(s.name)}" placeholder="Supplement name" required aria-label="Supplement name" />
-                  <input type="text" name="editSuppDose" value="${escapeHtml(s.dose)}" placeholder="Dose" required aria-label="Supplement dose" />
-                  <select name="editSuppTiming" aria-label="Best timing">
-                    ${opts.map((t) => `<option value="${escapeHtml(t)}" ${t === s.timing ? "selected" : ""}>${escapeHtml(t)}</option>`).join("")}
-                  </select>
+                  <input type="text" name="editSuppName" value="${escapeHtml(s.name)}" required />
+                  <input type="text" name="editSuppDose" value="${escapeHtml(s.dose)}" required />
+                  <select name="editSuppTiming">${opts.map((t) => `<option value="${escapeHtml(t)}" ${t === s.timing ? "selected" : ""}>${escapeHtml(t)}</option>`).join("")}</select>
                   <button class="btn btn-primary btn-xs" type="submit">Save</button>
                   <button class="btn btn-outline btn-xs" type="button" data-cancel-edit-supp>Cancel</button>
                 </form>
@@ -1958,17 +1651,17 @@
                 <span class="supp-check">${taken ? "&#10003;" : ""}</span>
                 <div>
                   <strong>${escapeHtml(s.name)} — ${escapeHtml(s.dose)}</strong>
-                  <span class="supp-meta">Best timing: ${escapeHtml(s.timing)}</span>
+                  <span class="supp-meta">Timing note: ${escapeHtml(s.timing)}</span>
                 </div>
               </div>
               <div class="log-actions">
-                <button class="log-edit" type="button" data-edit-supp="${escapeHtml(s.id)}" aria-label="Edit supplement">Edit</button>
+                <button class="log-edit" type="button" data-edit-supp="${escapeHtml(s.id)}">Edit</button>
                 <button class="log-delete" type="button" data-del-supp="${escapeHtml(s.id)}" aria-label="Remove supplement">&times;</button>
               </div>
             </div>
           `;
         }).join("")
-      : `<div class="empty-state">No supplements added yet. Add any vitamins you take below for one-tap tracking!</div>`;
+      : `<div class="empty-state">No supplements added yet. Only add items you actually take or your doctor recommended.</div>`;
 
     syncEditFormUI();
 
@@ -1976,34 +1669,32 @@
     const conflictEl = document.getElementById("suppConflictTip");
     if (conflicts.length > 0) {
       conflictEl.className = "tip-box-cream";
-      conflictEl.innerHTML = `<strong>Timing heads-up:</strong><br>${conflicts.map((c) => `• ${escapeHtml(c)}`).join("<br>")}`;
+      conflictEl.innerHTML = `<strong>Questions to confirm with your doctor/pharmacist:</strong><br>${conflicts.map((c) => `• ${escapeHtml(c)}`).join("<br>")}<br><em>${INLINE_DISCLAIMER}</em>`;
     } else {
       conflictEl.className = "tip-box-mint";
-      conflictEl.innerHTML = `<strong>Timing check:</strong> No timing clashes detected — your supplement spacing looks clean.`;
+      conflictEl.innerHTML = `<strong>General spacing check:</strong> No common spacing flags matched your list. <em>${INLINE_DISCLAIMER}</em>`;
     }
 
-    // 7-day Rhythm Chart (inside collapsible accordion)
+    // 7-Day Bars
     const days = Array.from({ length: 7 }, (_, i) => shiftDate(activeDate, i - 6));
     document.getElementById("todayWeeklyBars").innerHTML = days.map((iso) => {
       const s = calcDayScore(iso);
-      const isActive = iso === activeDate;
       return `
         <div class="wbar-col">
-          <span class="wbar-pct">${s}%</span>
+          <span class="wbar-pct">${s !== null ? `${s}%` : "—"}</span>
           <div class="wbar-track">
-            <div class="wbar-fill ${isActive ? "active" : ""}" style="height:${Math.max(4, s)}%"></div>
+            <div class="wbar-fill ${iso === activeDate && s !== null ? "active" : ""}" style="height:${s !== null ? Math.max(4, s) : 0}%"></div>
           </div>
           <span class="wbar-day">${escapeHtml(shortDayLabel(iso))}</span>
         </div>
       `;
     }).join("");
 
-    // Custom Routine Timeline
+    // General Habit Notes Timeline — disclaimer directly on EVERY card!
     const routine = buildCustomRoutine();
-    const flaggedCount = state.markers.filter((m) => evaluateMarker(m).status !== "optimal").length;
-    document.getElementById("routineSourceSummary").textContent = flaggedCount
-      ? `Adapted automatically using ${flaggedCount} active lab flag(s) and your goals.`
-      : `Built around your daily goals. Add lab values in Records to customize further.`;
+    document.getElementById("routineSourceSummary").textContent = state.markers.length
+      ? `Includes general notes linked to ${state.markers.length} manually entered lab value(s).`
+      : `Built from general daily habits. Enter lab values manually in Records if desired.`;
 
     document.getElementById("routineTimeline").innerHTML = routine.map((item) => {
       const done = log.routineDone.includes(item.id);
@@ -2018,10 +1709,23 @@
             </div>
             <strong>${escapeHtml(item.title)}</strong>
             <span class="timeline-why">${escapeHtml(item.why)}</span>
+            <span class="timeline-disclaimer">${INLINE_DISCLAIMER}</span>
           </div>
         </div>
       `;
     }).join("");
+  }
+
+  function applyMarkerPresetFields(presetKey, keepCustomValues = false) {
+    const preset = MARKER_PRESETS[presetKey] || MARKER_PRESETS.custom;
+    const isCustom = presetKey === "custom";
+    document.getElementById("customMarkerWrap").hidden = !isCustom;
+    document.getElementById("markerRangeSource").textContent = `Source: ${preset.source}`;
+    if (!keepCustomValues) {
+      document.getElementById("markerUnit").value = isCustom ? "" : preset.unit;
+      document.getElementById("markerRefLow").value = preset.low !== "" ? preset.low : "";
+      document.getElementById("markerRefHigh").value = preset.high !== "" ? preset.high : "";
+    }
   }
 
   function renderRecords() {
@@ -2030,13 +1734,13 @@
       sel.innerHTML = Object.values(MARKER_PRESETS).map((p) =>
         `<option value="${p.key}">${escapeHtml(p.name)} (${escapeHtml(p.refText)})</option>`
       ).join("");
-      document.getElementById("markerUnit").value = MARKER_PRESETS[sel.value].unit;
       document.getElementById("markerDate").value = todayISO();
+      applyMarkerPresetFields(sel.value);
     }
 
     const grid = document.getElementById("markersGrid");
     if (state.markers.length === 0) {
-      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">No lab values saved yet. Add a marker above (like Vitamin D or HbA1c) to see plain-English meanings and auto-customize your Today timings!</div>`;
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">No lab values entered yet. Enter one manually above (with your lab's own units and range).</div>`;
     } else {
       grid.innerHTML = state.markers.map((m) => {
         const ev = evaluateMarker(m);
@@ -2047,12 +1751,14 @@
               <span class="badge-status status-${ev.status}">${escapeHtml(ev.label)}</span>
             </div>
             <div class="marker-value">${escapeHtml(m.value)} <small>${escapeHtml(m.unit)}</small></div>
-            <div class="marker-ref">Typical range: ${escapeHtml(ev.preset.refText)}</div>
+            <div class="marker-ref">${escapeHtml(ev.rangeLabel)}</div>
+            <div class="marker-source">${escapeHtml(ev.sourceText)}</div>
             <p class="marker-meaning">${escapeHtml(ev.meaning)}</p>
+            <p class="marker-disclaimer">${INLINE_DISCLAIMER}</p>
             <div class="marker-foot">
               <span>Tested ${escapeHtml(m.date)}</span>
               <div class="log-actions">
-                <button class="log-edit" type="button" data-edit-marker="${escapeHtml(m.id)}" aria-label="Edit marker">Edit</button>
+                <button class="log-edit" type="button" data-edit-marker="${escapeHtml(m.id)}">Edit</button>
                 <button class="log-delete" type="button" data-del-marker="${escapeHtml(m.id)}" aria-label="Delete marker">&times;</button>
               </div>
             </div>
@@ -2069,16 +1775,17 @@
           return `
             <div class="crule-card">
               <span class="crule-pill">${escapeHtml(m.name)} &bull; ${escapeHtml(ev.label)}</span>
-              <strong>${escapeHtml(rule ? `${rule.time} — ${rule.title}` : "Gentle monitoring active")}</strong>
+              <strong>${escapeHtml(rule ? rule.title : "General tracking note")}</strong>
               <p>${escapeHtml(food || ev.meaning)}</p>
+              <span class="inline-disclaimer-dark">${INLINE_DISCLAIMER}</span>
             </div>
           `;
         }).join("")
-      : `<div class="crule-card" style="grid-column:1/-1"><strong>No flagged markers right now</strong><p>Your Today plan uses your balanced default habits. Anytime you add a low or elevated lab marker above, custom meal &amp; supplement timings appear here automatically.</p></div>`;
+      : `<div class="crule-card" style="grid-column:1/-1"><strong>No out-of-range lab values entered</strong><p>Enter a lab value manually above to see general discussion notes linked to it.</p></div>`;
 
     const docsGrid = document.getElementById("docsVaultGrid");
     if (state.documents.length === 0) {
-      docsGrid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">No report files uploaded yet. Attach PDFs, lab photos, or text reports above.</div>`;
+      docsGrid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">No files stored yet. Uploaded PDFs/photos are saved locally for safekeeping (not auto-scanned).</div>`;
     } else {
       docsGrid.innerHTML = state.documents.map((doc) => {
         const ext = (doc.fileName || "file").split(".").pop().toUpperCase().slice(0, 4);
@@ -2090,7 +1797,7 @@
             </div>
             <strong>${escapeHtml(doc.title)}</strong>
             <span class="doc-meta">${escapeHtml(doc.date)} &bull; ${escapeHtml(doc.fileName)}</span>
-            <p class="doc-note">${escapeHtml(doc.notes || "Saved privately in your local Heal Track vault.")}</p>
+            <p class="doc-note">${escapeHtml(doc.notes || "Stored locally for reference (not auto-scanned).")}</p>
             <div class="doc-actions">
               <button class="btn btn-outline btn-sm" type="button" data-preview-doc="${escapeHtml(doc.id)}">View</button>
               ${doc.dataUrl ? `<a class="btn btn-outline btn-sm" href="${doc.dataUrl}" download="${escapeHtml(doc.fileName)}">Download</a>` : ""}
@@ -2101,29 +1808,30 @@
     }
   }
 
-  function renderDrDas() {
+  function renderMayaChat() {
     const today = getDayLog(todayISO());
-    const flagged = state.markers.map((m) => ({ m, ev: evaluateMarker(m) })).filter((x) => x.ev.status !== "optimal");
+    const score = calcDayScore(todayISO());
     const suppDone = today.suppsTaken?.length || 0;
-
     const streaks = calcStreaks();
+
     document.getElementById("chatContextList").innerHTML = `
-      <div class="rctx-pill"><span>Score</span><strong>${calcDayScore(todayISO())}%</strong></div>
+      <div class="rctx-pill"><span>Score</span><strong>${score !== null ? `${score}%` : "—"}</strong></div>
       <div class="rctx-pill"><span>Food / Water</span><strong>${today.food.length}m · ${today.water}/${state.profile.waterGoal}w</strong></div>
       <div class="rctx-pill"><span>Steps</span><strong>${(today.steps || 0).toLocaleString()}</strong></div>
-      <div class="rctx-pill"><span>Sleep</span><strong>${today.sleep ? `${today.sleep.hours}h` : "Not logged"}</strong></div>
+      <div class="rctx-pill"><span>Sleep</span><strong>${today.sleep ? `${today.sleep.hours}h` : "—"}</strong></div>
       <div class="rctx-pill"><span>Supplements</span><strong>${suppDone}/${state.supplements.length}</strong></div>
-      <div class="rctx-pill"><span>Streaks</span><strong>W:${streaks.water.current}d · St:${streaks.steps.current}d · Sl:${streaks.sleep.current}d</strong></div>
-      <div class="rctx-pill"><span>Lab Flags</span><strong>${flagged.length} active</strong></div>
+      <div class="rctx-pill"><span>Lab Values</span><strong>${state.markers.length} entered</strong></div>
+      <div class="rctx-pill"><span>Streaks</span><strong>W:${streaks.water.current}d · St:${streaks.steps.current}d</strong></div>
     `;
 
+    // Disclaimer directly under EVERY Maya reply!
     const msgBox = document.getElementById("chatMessages");
     msgBox.innerHTML = state.chat.map((c, idx) => `
       <div class="msg-row ${c.role === "user" ? "user" : "bot"}">
-        <div class="msg-bubble">${escapeHtml(c.text)}</div>
+        <div class="msg-bubble">${escapeHtml(c.text)}${c.role === "bot" ? `<span class="bubble-disclaimer">${INLINE_DISCLAIMER}</span>` : ""}</div>
         <div class="msg-meta-row">
           <span class="msg-time">${escapeHtml(c.time || "")}</span>
-          ${c.role === "bot" ? `<button class="msg-speak-btn ${isSpeaking && speakingMsgIndex === idx ? "speaking" : ""}" type="button" data-speak-msg="${idx}" aria-label="Listen to Dr. Das reply">${isSpeaking && speakingMsgIndex === idx ? "■ Stop" : "🔊 Listen"}</button>` : ""}
+          ${c.role === "bot" ? `<button class="msg-speak-btn ${isSpeaking && speakingMsgIndex === idx ? "speaking" : ""}" type="button" data-speak-msg="${idx}">${isSpeaking && speakingMsgIndex === idx ? "■ Stop" : "🔊 Listen"}</button>` : ""}
         </div>
       </div>
     `).join("");
@@ -2131,9 +1839,8 @@
 
     const miniBox = document.getElementById("todayChatMessages");
     if (miniBox) {
-      const recent = state.chat.slice(-6);
-      miniBox.innerHTML = recent.map((c) => `
-        <div class="tdc-msg ${c.role === "user" ? "user" : "bot"}">${escapeHtml(c.text)}</div>
+      miniBox.innerHTML = state.chat.slice(-6).map((c) => `
+        <div class="tdc-msg ${c.role === "user" ? "user" : "bot"}">${escapeHtml(c.text)}${c.role === "bot" ? `<span class="bubble-disclaimer">${INLINE_DISCLAIMER}</span>` : ""}</div>
       `).join("");
       miniBox.scrollTop = miniBox.scrollHeight;
     }
@@ -2142,17 +1849,16 @@
   }
 
   function renderAll() {
-    renderAuthUI();
+    renderProfileUI();
     renderSampleBanner();
     renderHome();
     renderToday();
     renderRecords();
-    renderDrDas();
+    renderMayaChat();
     syncFloatingWidgetUI();
   }
 
-  // Send a message to Dr. Das (with urgent red-flag detection!)
-  function sendToDrDas(text, options = {}) {
+  function sendToMaya(text, options = {}) {
     const trimmed = text.trim();
     if (!trimmed) return;
     const fromVoice = Boolean(options.fromVoice);
@@ -2165,62 +1871,31 @@
 
     state.chat.push({ role: "user", time: timeNow(), text: trimmed });
     saveState();
-    renderDrDas();
+    renderMayaChat();
 
-    if (inCall) {
-      document.getElementById("vcTranscriptLabel").textContent = "You asked";
-      document.getElementById("vcTranscriptText").textContent = `"${trimmed}"`;
-      document.getElementById("vcStateLabel").textContent = "Dr. Das is checking your day & labs...";
-    }
-
-    const msgBox = document.getElementById("chatMessages");
-    const typing = document.createElement("div");
-    typing.className = "msg-row bot";
-    typing.id = "typingIndicator";
-    typing.innerHTML = `<div class="msg-bubble typing-bubble"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></div>`;
-    msgBox.appendChild(typing);
-    msgBox.scrollTop = msgBox.scrollHeight;
-
-    const miniBox = document.getElementById("todayChatMessages");
-    if (miniBox) {
-      const miniTyping = document.createElement("div");
-      miniTyping.className = "tdc-msg bot";
-      miniTyping.id = "todayTypingIndicator";
-      miniTyping.textContent = "Dr. Das is checking your day & reports...";
-      miniBox.appendChild(miniTyping);
-      miniBox.scrollTop = miniBox.scrollHeight;
-    }
-
+    const reply = generateMayaReply(trimmed);
     setTimeout(() => {
-      const existing = document.getElementById("typingIndicator");
-      if (existing) existing.remove();
-      const existingMini = document.getElementById("todayTypingIndicator");
-      if (existingMini) existingMini.remove();
-      const reply = generateDrDasReply(trimmed);
       state.chat.push({ role: "bot", time: timeNow(), text: reply });
-      const newIndex = state.chat.length - 1;
+      const idx = state.chat.length - 1;
       saveState();
-      renderDrDas();
+      renderMayaChat();
 
       if (inCall) {
-        document.getElementById("vcTranscriptLabel").textContent = "Dr. Das replied";
+        document.getElementById("vcTranscriptLabel").textContent = "You asked";
         document.getElementById("vcTranscriptText").textContent = reply;
-        speakText(reply, newIndex);
+        speakText(reply, idx);
       } else if (autoSpeak || fromVoice) {
-        speakText(reply, newIndex);
+        speakText(reply, idx);
       }
-    }, hasEmergencyRedFlag(trimmed) ? 100 : 420);
+    }, hasEmergencyRedFlag(trimmed) ? 60 : 280);
   }
 
   function openVoiceMode() {
     voiceModeOpen = true;
     populateVoicePicker();
     document.getElementById("voiceCallModal").hidden = false;
-    document.getElementById("vcTranscriptLabel").textContent = "Live transcript";
-    document.getElementById("vcTranscriptText").textContent = "Tap the orb below and ask Dr. Das: \"How am I doing today?\" or \"Review my lab reports\".";
     syncVoiceUI();
   }
-
   function closeVoiceMode() {
     voiceModeOpen = false;
     stopListening();
@@ -2229,139 +1904,213 @@
     syncVoiceUI();
   }
 
+  function openSettingsModal(focusReminders = false) {
+    const p = state.profile;
+    document.getElementById("settingName").value = p.name || "";
+    document.getElementById("settingWeight").value = p.weightKg || "";
+    document.getElementById("settingHeight").value = p.heightCm || "";
+    document.getElementById("settingAge").value = p.age || "";
+    document.getElementById("settingActivity").value = p.activity || "Lightly Active";
+    document.getElementById("settingGoal").value = p.goal || "More Energy";
+    document.getElementById("settingDiet").value = p.diet || "Balanced / No restriction";
+    document.getElementById("settingWater").value = p.waterGoal;
+    document.getElementById("settingSteps").value = p.stepGoal;
+    document.getElementById("settingSleep").value = p.sleepGoal;
+
+    // Reminders fields
+    const r = state.reminders || defaultReminders();
+    ["water", "move", "supp", "sleep"].forEach((k) => {
+      const cap = k.charAt(0).toUpperCase() + k.slice(1);
+      document.getElementById(`rem${cap}Enabled`).checked = Boolean(r[k]?.enabled);
+      document.getElementById(`rem${cap}Time`).value = r[k]?.time || "10:00";
+    });
+    document.getElementById("notifPermStatus").textContent = getNotifPermissionLabel();
+
+    const box = document.getElementById("bmiLivePreview");
+    const info = calcBMI(p.weightKg, p.heightCm);
+    if (info) {
+      box.hidden = false;
+      box.textContent = `General BMI: ${info.bmi} (${info.label}) · ${cmToFeetIn(p.heightCm)}`;
+    } else box.hidden = true;
+
+    document.getElementById("settingsModal").hidden = false;
+    if (focusReminders) {
+      setTimeout(() => document.getElementById("remindersSectionHead")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+    }
+  }
+
+  function openDoctorSummary() {
+    const p = state.profile;
+    const bmiInfo = calcBMI(p.weightKg, p.heightCm);
+    const streaks = calcStreaks();
+    const routine = buildCustomRoutine();
+    const todayFmt = new Date().toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+    const displayName = p.name || (activeProfile ? activeProfile.name : "Local User");
+
+    document.getElementById("doctorSummarySheet").innerHTML = `
+      <div class="ds-header">
+        <div>
+          <h3 class="ds-brand">Heal <span>Track</span> — Patient Summary</h3>
+          <p class="ds-subtitle">Self-reported logs &amp; manually entered lab values for doctor discussion</p>
+        </div>
+        <div class="ds-meta">
+          <strong>${escapeHtml(displayName)}</strong><br />Generated: ${escapeHtml(todayFmt)}<br />Goal: ${escapeHtml(p.goal || "Wellness")}
+        </div>
+      </div>
+      <div class="ds-grid-4">
+        <div class="ds-stat-box"><span>Weight / Height</span><strong>${p.weightKg ? `${escapeHtml(p.weightKg)} kg` : "—"} / ${p.heightCm ? `${escapeHtml(p.heightCm)} cm` : "—"}</strong></div>
+        <div class="ds-stat-box"><span>BMI (General)</span><strong>${bmiInfo ? `${bmiInfo.bmi}` : "—"}</strong></div>
+        <div class="ds-stat-box"><span>Age / Activity</span><strong>${p.age ? `${escapeHtml(p.age)} yrs` : "—"} &bull; ${escapeHtml(p.activity || "—")}</strong></div>
+        <div class="ds-stat-box"><span>Diet</span><strong>${escapeHtml(p.diet || "Balanced")}</strong></div>
+      </div>
+      <div class="ds-section">
+        <h4>Entered Lab Values</h4>
+        ${state.markers.length
+          ? `<table class="ds-table"><thead><tr><th>Marker</th><th>Value</th><th>Range Used</th><th>Status</th><th>Date</th></tr></thead><tbody>
+              ${state.markers.map((m) => { const ev = evaluateMarker(m); return `<tr><td><strong>${escapeHtml(m.name)}</strong></td><td>${escapeHtml(m.value)} ${escapeHtml(m.unit)}</td><td>${escapeHtml(ev.rangeLabel)}</td><td>${escapeHtml(ev.label)}</td><td>${escapeHtml(m.date)}</td></tr>`; }).join("")}
+            </tbody></table>`
+          : `<p style="margin:0;color:#64748B">No lab values entered yet.</p>`}
+      </div>
+      <div class="ds-two-col">
+        <div class="ds-section">
+          <h4>Supplements Reported</h4>
+          ${state.supplements.length
+            ? `<table class="ds-table"><thead><tr><th>Name</th><th>Dose</th><th>Timing</th></tr></thead><tbody>${state.supplements.map((s) => `<tr><td>${escapeHtml(s.name)}</td><td>${escapeHtml(s.dose)}</td><td>${escapeHtml(s.timing)}</td></tr>`).join("")}</tbody></table>`
+            : `<p style="margin:0;color:#64748B">None listed.</p>`}
+        </div>
+        <div class="ds-section">
+          <h4>General Habit Notes (${streaks.water.current}d water streak)</h4>
+          <ul class="ds-list">${routine.map((r) => `<li><strong>${escapeHtml(r.time)}:</strong> ${escapeHtml(r.title)}</li>`).join("")}</ul>
+        </div>
+      </div>
+      <div class="ds-section" style="margin-bottom:0">
+        <h4>Questions for Your Doctor</h4>
+        <textarea class="ds-notes-box" placeholder="Write symptoms, changes, or questions before printing..."></textarea>
+      </div>
+      <div class="ds-footer">${INLINE_DISCLAIMER} Generated by Heal Track (Device-Only Preview V1). Lab ranges vary by lab, age, and sex.</div>
+    `;
+    document.getElementById("doctorSummaryModal").hidden = false;
+  }
+
+  function openDocPreview(docId) {
+    const doc = state.documents.find((d) => d.id === docId);
+    if (!doc) return;
+    document.getElementById("previewTitle").textContent = doc.title;
+    const body = document.getElementById("previewContent");
+    if (doc.dataUrl && doc.mimeType?.startsWith("image/")) {
+      body.innerHTML = `<img src="${doc.dataUrl}" alt="${escapeHtml(doc.title)}" style="border-radius:12px;max-height:65vh;margin:auto" />`;
+    } else if (doc.dataUrl && doc.mimeType === "application/pdf") {
+      body.innerHTML = `<iframe src="${doc.dataUrl}" style="width:100%;height:65vh;border:1px solid #E2E8F0;border-radius:12px"></iframe>`;
+    } else if (doc.textPreview) {
+      body.innerHTML = `<pre>${escapeHtml(doc.textPreview)}</pre>`;
+    } else {
+      body.innerHTML = `<p><strong>File:</strong> ${escapeHtml(doc.fileName)}</p><p>${escapeHtml(doc.notes || "Stored locally for safekeeping (not auto-scanned).")}</p>`;
+    }
+    document.getElementById("previewModal").hidden = false;
+  }
+
   // ================= EVENT BINDINGS =================
   function bindEvents() {
     document.addEventListener("click", (e) => {
-      const navBtn = e.target.closest("[data-nav]");
-      if (navBtn) {
+      const navEl = e.target.closest("[data-nav]");
+      if (navEl) {
         e.preventDefault();
-        switchView(navBtn.dataset.nav);
+        switchView(navEl.dataset.nav);
         return;
       }
-
       const openPillar = e.target.closest("[data-open-pillar]");
-      if (openPillar) {
-        switchView("today", openPillar.dataset.openPillar);
-        return;
-      }
-
+      if (openPillar) { switchView("today", openPillar.dataset.openPillar); return; }
       const askBtn = e.target.closest("[data-ask]");
-      if (askBtn) {
-        const prompt = askBtn.dataset.ask;
-        switchView("drdas");
-        sendToDrDas(prompt);
+      if (askBtn) { switchView("chat"); sendToMaya(askBtn.dataset.ask); return; }
+      const chatPrompt = e.target.closest("[data-chat-prompt]");
+      if (chatPrompt) { sendToMaya(chatPrompt.dataset.chatPrompt); return; }
+      const todayAsk = e.target.closest("[data-today-ask]");
+      if (todayAsk) { sendToMaya(todayAsk.dataset.todayAsk); return; }
+      const speakBtn = e.target.closest("[data-speak-msg]");
+      if (speakBtn) {
+        const idx = Number(speakBtn.dataset.speakMsg);
+        if (isSpeaking && speakingMsgIndex === idx) stopSpeaking();
+        else if (state.chat[idx]) speakText(state.chat[idx].text, idx);
         return;
       }
-
-      const chatPromptBtn = e.target.closest("[data-chat-prompt]");
-      if (chatPromptBtn) {
-        sendToDrDas(chatPromptBtn.dataset.chatPrompt);
-        return;
-      }
-
-      const speakMsgBtn = e.target.closest("[data-speak-msg]");
-      if (speakMsgBtn) {
-        const idx = Number(speakMsgBtn.dataset.speakMsg);
-        if (isSpeaking && speakingMsgIndex === idx) {
-          stopSpeaking();
-        } else if (state.chat[idx]) {
-          speakText(state.chat[idx].text, idx);
-        }
-        return;
-      }
-
-      const todayAskBtn = e.target.closest("[data-today-ask]");
-      if (todayAskBtn) {
-        sendToDrDas(todayAskBtn.dataset.todayAsk);
-        return;
-      }
-
       const pTab = e.target.closest(".pillar-tab");
-      if (pTab) {
-        switchPillarTab(pTab.dataset.pillar);
-        return;
-      }
+      if (pTab) { switchPillarTab(pTab.dataset.pillar); return; }
 
-      // 1-Tap Quick Meal Add
+      // Quick 1-tap meal / movement
       const quickFood = e.target.closest("[data-quick-food]");
       if (quickFood) {
         const name = quickFood.dataset.quickFood;
-        const feel = quickFood.dataset.quickFeel || "Balanced";
         const type = inferMealTypeByHour();
-        const log = getDayLog(activeDate);
-        log.food.unshift({ id: createId("fd"), name, type, feel, time: timeNow() });
-        saveState();
-        renderAll();
-        showToast(currentUser ? `Added "${name}" (${type})` : `Added "${name}" for preview only`);
+        getDayLog(activeDate).food.unshift({ id: createId("fd"), name, type, feel: quickFood.dataset.quickFeel || "Balanced", time: timeNow() });
+        saveState(); renderAll();
+        showToast(activeProfile ? `Added "${name}" (${type})` : `Added "${name}" (unsaved preview)`);
         return;
       }
-
-      // 1-Tap Quick Movement Add
       const quickMove = e.target.closest("[data-quick-move-idx]");
       if (quickMove) {
         const preset = QUICK_MOVE_PRESETS[Number(quickMove.dataset.quickMoveIdx)];
         if (preset) {
           const log = getDayLog(activeDate);
-          log.movement.unshift({
-            id: createId("mv"),
-            name: preset.name,
-            minutes: preset.minutes,
-            intensity: preset.intensity,
-            time: timeNow()
-          });
-          if (/walk|jog|run|hike|step/i.test(preset.name)) {
-            log.steps = (log.steps || 0) + Math.round(preset.minutes * 90);
-          }
-          saveState();
-          renderAll();
-          showToast(currentUser ? `Logged ${preset.name}!` : `Logged ${preset.name} for preview only`);
+          log.movement.unshift({ id: createId("mv"), name: preset.name, minutes: preset.minutes, intensity: preset.intensity, time: timeNow() });
+          if (/walk|jog|run|hike|step/i.test(preset.name)) log.steps = (log.steps || 0) + Math.round(preset.minutes * 90);
+          saveState(); renderAll();
+          showToast(activeProfile ? `Logged ${preset.name}!` : `Logged ${preset.name} (unsaved preview)`);
         }
         return;
       }
 
-      // Dismiss Urgent Emergency Alert Banner
-      if (e.target.closest("[data-dismiss-emergency]")) {
-        emergencyAlertActive = false;
-        syncEmergencyUI();
-        return;
-      }
-
-      // Open Legal Modal (Privacy / Terms)
+      if (e.target.closest("[data-dismiss-emergency]")) { emergencyAlertActive = false; syncEmergencyUI(); return; }
       const legalBtn = e.target.closest("[data-open-legal]");
       if (legalBtn) {
-        const settingsModal = document.getElementById("settingsModal");
-        const authModal = document.getElementById("authModal");
-        if (settingsModal) settingsModal.hidden = true;
-        if (authModal) authModal.hidden = true;
+        document.getElementById("settingsModal").hidden = true;
+        document.getElementById("localProfileModal").hidden = true;
         openLegalModal(legalBtn.dataset.openLegal || "privacy");
         return;
       }
       const legalTab = e.target.closest("[data-legal-tab]");
-      if (legalTab) {
-        switchLegalTab(legalTab.dataset.legalTab);
+      if (legalTab) { openLegalModal(legalTab.dataset.legalTab); return; }
+      if (e.target.closest("[data-delete-all-data]")) { handleDeleteMyData(); return; }
+      if (e.target.closest("[data-open-doctor-summary]")) { openDoctorSummary(); return; }
+
+      // Switch saved local profile
+      const selProf = e.target.closest("[data-select-profile]");
+      if (selProf) {
+        const id = selProf.dataset.selectProfile;
+        const found = getProfiles().find((p) => p.id === id);
+        if (found) {
+          activeProfile = found;
+          setActiveProfileId(found.id);
+          unsavedDirty = false;
+          state = loadProfileState(found.id);
+          document.getElementById("localProfileModal").hidden = true;
+          switchView("today");
+          showToast(`Switched to local profile: ${found.name}`);
+        }
         return;
       }
 
-      // Delete All Data / Account
-      if (e.target.closest("[data-delete-all-data]")) {
-        handleDeleteMyData();
+      if (e.target.closest("#switchProfileBtn")) {
+        clearEditModes();
+        setActiveProfileId(null);
+        activeProfile = null;
+        unsavedDirty = false;
+        emergencyAlertActive = false;
+        state = buildEmptyState();
+        document.getElementById("settingsModal").hidden = true;
+        switchView("home");
+        showToast("Exited local profile. Now in unsaved preview.");
+        return;
+      }
+      if (e.target.closest("#settingsCreateProfileBtn")) {
+        document.getElementById("settingsModal").hidden = true;
+        openLocalProfileModal();
         return;
       }
 
-      // Inline edit & form edit actions
+      // Edit / Delete items
       const editSupp = e.target.closest("[data-edit-supp]");
-      if (editSupp) {
-        editingSuppId = editSupp.dataset.editSupp;
-        renderToday();
-        const input = document.querySelector(`[data-save-supp-form="${editingSuppId}"] input[name="editSuppName"]`);
-        if (input) { input.focus(); input.select(); }
-        return;
-      }
-      if (e.target.closest("[data-cancel-edit-supp]")) {
-        editingSuppId = null;
-        renderToday();
-        return;
-      }
+      if (editSupp) { editingSuppId = editSupp.dataset.editSupp; renderToday(); return; }
+      if (e.target.closest("[data-cancel-edit-supp]")) { editingSuppId = null; renderToday(); return; }
       const editFood = e.target.closest("[data-edit-food]");
       if (editFood) {
         const item = getDayLog(activeDate).food.find((f) => f.id === editFood.dataset.editFood);
@@ -2393,13 +2142,13 @@
         const m = state.markers.find((x) => x.id === editMarker.dataset.editMarker);
         if (m) {
           editingMarkerId = m.id;
-          const presetSel = document.getElementById("markerPreset");
-          presetSel.value = MARKER_PRESETS[m.presetKey] ? m.presetKey : "custom";
-          const isCustom = presetSel.value === "custom";
-          document.getElementById("customMarkerWrap").hidden = !isCustom;
-          document.getElementById("markerUnit").readOnly = !isCustom;
-          if (isCustom) document.getElementById("customMarkerName").value = m.name;
+          const presetKey = MARKER_PRESETS[m.presetKey] ? m.presetKey : "custom";
+          document.getElementById("markerPreset").value = presetKey;
+          applyMarkerPresetFields(presetKey, true);
+          if (presetKey === "custom") document.getElementById("customMarkerName").value = m.name;
           document.getElementById("markerUnit").value = m.unit;
+          document.getElementById("markerRefLow").value = m.refLow ?? "";
+          document.getElementById("markerRefHigh").value = m.refHigh ?? "";
           document.getElementById("markerValue").value = m.value;
           document.getElementById("markerDate").value = m.date;
           syncEditFormUI();
@@ -2409,658 +2158,143 @@
         return;
       }
 
-      // Deletions & toggles
       const delFood = e.target.closest("[data-del-food]");
-      if (delFood) {
-        if (editingFoodId === delFood.dataset.delFood) { editingFoodId = null; document.getElementById("foodForm").reset(); }
-        const log = getDayLog(activeDate);
-        log.food = log.food.filter((f) => f.id !== delFood.dataset.delFood);
-        saveState(); renderAll(); return;
-      }
+      if (delFood) { const l = getDayLog(activeDate); l.food = l.food.filter((f) => f.id !== delFood.dataset.delFood); saveState(); renderAll(); return; }
       const delMove = e.target.closest("[data-del-move]");
-      if (delMove) {
-        if (editingMoveId === delMove.dataset.delMove) { editingMoveId = null; document.getElementById("movementForm").reset(); }
-        const log = getDayLog(activeDate);
-        log.movement = log.movement.filter((m) => m.id !== delMove.dataset.delMove);
-        saveState(); renderAll(); return;
-      }
+      if (delMove) { const l = getDayLog(activeDate); l.movement = l.movement.filter((m) => m.id !== delMove.dataset.delMove); saveState(); renderAll(); return; }
       const toggleSupp = e.target.closest("[data-toggle-supp]");
       if (toggleSupp) {
         const id = toggleSupp.dataset.toggleSupp;
-        const log = getDayLog(activeDate);
-        if (log.suppsTaken.includes(id)) log.suppsTaken = log.suppsTaken.filter((x) => x !== id);
-        else log.suppsTaken.push(id);
+        const l = getDayLog(activeDate);
+        l.suppsTaken = l.suppsTaken.includes(id) ? l.suppsTaken.filter((x) => x !== id) : [...l.suppsTaken, id];
         saveState(); renderAll(); return;
       }
       const delSupp = e.target.closest("[data-del-supp]");
       if (delSupp) {
         const id = delSupp.dataset.delSupp;
-        if (editingSuppId === id) editingSuppId = null;
         state.supplements = state.supplements.filter((s) => s.id !== id);
-        Object.values(state.logs).forEach((l) => {
-          l.suppsTaken = (l.suppsTaken || []).filter((x) => x !== id);
-        });
-        saveState(); renderAll(); showToast("Supplement removed"); return;
+        Object.values(state.logs).forEach((l) => { l.suppsTaken = (l.suppsTaken || []).filter((x) => x !== id); });
+        saveState(); renderAll(); return;
       }
       const toggleRoutine = e.target.closest("[data-toggle-routine]");
       if (toggleRoutine) {
         const id = toggleRoutine.dataset.toggleRoutine;
-        const log = getDayLog(activeDate);
-        if (log.routineDone.includes(id)) log.routineDone = log.routineDone.filter((x) => x !== id);
-        else log.routineDone.push(id);
+        const l = getDayLog(activeDate);
+        l.routineDone = l.routineDone.includes(id) ? l.routineDone.filter((x) => x !== id) : [...l.routineDone, id];
         saveState(); renderAll(); return;
       }
       const delMarker = e.target.closest("[data-del-marker]");
-      if (delMarker) {
-        if (editingMarkerId === delMarker.dataset.delMarker) { editingMarkerId = null; document.getElementById("markerForm").reset(); }
-        state.markers = state.markers.filter((m) => m.id !== delMarker.dataset.delMarker);
-        saveState(); renderAll(); showToast("Lab marker removed"); return;
-      }
+      if (delMarker) { state.markers = state.markers.filter((m) => m.id !== delMarker.dataset.delMarker); saveState(); renderAll(); return; }
       const delDoc = e.target.closest("[data-del-doc]");
-      if (delDoc) {
-        state.documents = state.documents.filter((d) => d.id !== delDoc.dataset.delDoc);
-        saveState(); renderAll(); showToast("Document removed from vault"); return;
-      }
-      const previewDoc = e.target.closest("[data-preview-doc]");
-      if (previewDoc) {
-        openDocPreview(previewDoc.dataset.previewDoc);
-        return;
-      }
+      if (delDoc) { state.documents = state.documents.filter((d) => d.id !== delDoc.dataset.delDoc); saveState(); renderAll(); return; }
+      const prevDoc = e.target.closest("[data-preview-doc]");
+      if (prevDoc) { openDocPreview(prevDoc.dataset.previewDoc); return; }
 
-      // Auth / Logout buttons inside dynamic Account Card
-      if (e.target.closest("#logoutBtn")) {
-        clearEditModes();
-        setSessionEmail(null);
-        currentUser = null;
-        guestDirty = false;
-        emergencyAlertActive = false;
-        state = buildSampleState();
-        document.getElementById("settingsModal").hidden = true;
-        switchView("home");
-        showToast("Logged out. Guest changes will no longer be saved.");
-        return;
-      }
-      if (e.target.closest("#settingsSignInBtn")) {
-        document.getElementById("settingsModal").hidden = true;
-        showAuthModal("signin");
-        return;
-      }
-      const authTab = e.target.closest("[data-auth-tab]");
-      if (authTab) {
-        switchAuthTab(authTab.dataset.authTab);
-        return;
-      }
-      const pwToggle = e.target.closest("[data-toggle-pw]");
-      if (pwToggle) {
-        const targetId = pwToggle.dataset.togglePw;
-        const input = document.getElementById(targetId);
-        if (input) {
-          const showing = input.type === "password";
-          input.type = showing ? "text" : "password";
-          pwToggle.innerHTML = showing ? EYE_OFF_SVG : EYE_OPEN_SVG;
-          pwToggle.setAttribute("aria-pressed", String(showing));
-          pwToggle.setAttribute("aria-label", showing ? "Hide password" : "Show password");
-          input.focus();
-        }
-        return;
-      }
-
-      if (e.target.closest("[data-open-doctor-summary]")) {
-        openDoctorSummary();
-        return;
-      }
-
-      // FAQ Accordion
       const faqQ = e.target.closest(".faq-q");
       if (faqQ) {
         const item = faqQ.closest(".faq-item");
         const isOpen = item.classList.toggle("open");
         faqQ.setAttribute("aria-expanded", String(isOpen));
-        const ans = item.querySelector(".faq-a");
-        ans.style.maxHeight = isOpen ? `${ans.scrollHeight}px` : "0px";
+        item.querySelector(".faq-a").style.maxHeight = isOpen ? `${item.querySelector(".faq-a").scrollHeight}px` : "0px";
       }
     });
 
-    // Floating Dr. Das quick-chat toggle button
-    document.getElementById("floatingDrDasFab").addEventListener("click", () => {
+    // Onboarding quick water buttons
+    document.getElementById("heroLogWaterBtn").addEventListener("click", () => {
+      const l = getDayLog(todayISO());
+      l.water = (l.water || 0) + 1;
+      saveState();
+      switchView("today", "food");
+      showToast(activeProfile ? "Logged 1 glass of water!" : "Logged 1 glass (unsaved preview — create a local profile to save).");
+    });
+    document.getElementById("firstStepWaterBtn").addEventListener("click", () => {
+      const l = getDayLog(activeDate);
+      l.water = (l.water || 0) + 1;
+      saveState(); renderAll();
+      showToast(activeProfile ? "Great first step! Logged 1 glass of water." : "Logged 1 glass (unsaved preview).");
+    });
+
+    // Backup Nudge banner buttons
+    document.getElementById("nudgeExportBtn").addEventListener("click", exportJsonBackup);
+    document.getElementById("dismissBackupNudgeBtn").addEventListener("click", () => {
+      state.backupNudgeDismissedDate = todayISO();
+      saveState(); renderProfileUI();
+    });
+
+    // Header & Banner Local Profile buttons
+    document.getElementById("profileNavBtn").addEventListener("click", () => {
+      if (activeProfile) openSettingsModal(false);
+      else openLocalProfileModal();
+    });
+    document.getElementById("bannerProfileBtn").addEventListener("click", openLocalProfileModal);
+    document.getElementById("closeLocalProfileBtn").addEventListener("click", () => { document.getElementById("localProfileModal").hidden = true; });
+    document.getElementById("localProfileModal").addEventListener("click", (e) => { if (e.target.id === "localProfileModal") e.target.hidden = true; });
+
+    document.getElementById("localProfileForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("localProfileNameInput").value.trim();
+      if (!name) return;
+      const includeExample = document.getElementById("localProfileExample").checked;
+      const newProfile = { id: createId("prof"), name, createdAt: todayISO() };
+      const list = getProfiles();
+      list.push(newProfile);
+      saveProfiles(list);
+      activeProfile = newProfile;
+      setActiveProfileId(newProfile.id);
+
+      if (includeExample) {
+        state = buildExampleState();
+      } else if (!unsavedDirty) {
+        state = buildEmptyState();
+      }
+      state.profile.name = name;
+      unsavedDirty = false;
+      saveState();
+      e.target.reset();
+      document.getElementById("localProfileModal").hidden = true;
+      switchView("today");
+      showToast(`Local profile "${name}" created on this device (no password, no cloud).`);
+    });
+
+    // Floating Maya widget
+    document.getElementById("floatingMayaFab").addEventListener("click", () => {
       floatingChatOpen = !floatingChatOpen;
       syncFloatingWidgetUI();
-      if (floatingChatOpen) {
-        const box = document.getElementById("todayChatMessages");
-        if (box) box.scrollTop = box.scrollHeight;
-      }
     });
-    document.getElementById("closeFloatingDrDasBtn").addEventListener("click", () => {
+    document.getElementById("closeFloatingMayaBtn").addEventListener("click", () => {
       floatingChatOpen = false;
       syncFloatingWidgetUI();
     });
 
-    // Compact Body Profile Pill inside Today header opens Settings
-    document.getElementById("todayProfileBtn").addEventListener("click", () => {
-      document.getElementById("openSettingsBtn").click();
-    });
+    // Settings, Reminders, Profile buttons
+    document.getElementById("openSettingsBtn").addEventListener("click", () => openSettingsModal(false));
+    document.getElementById("todayProfileBtn").addEventListener("click", () => openSettingsModal(false));
+    document.getElementById("openRemindersBtn").addEventListener("click", () => openSettingsModal(true));
+    document.getElementById("closeSettingsBtn").addEventListener("click", () => { document.getElementById("settingsModal").hidden = true; });
+    document.getElementById("settingsModal").addEventListener("click", (e) => { if (e.target.id === "settingsModal") e.target.hidden = true; });
 
-    // Legal modal close & export
-    const legalModal = document.getElementById("legalModal");
-    document.getElementById("closeLegalBtn").addEventListener("click", () => { legalModal.hidden = true; });
-    legalModal.addEventListener("click", (e) => { if (e.target === legalModal) legalModal.hidden = true; });
-    document.getElementById("legalExportBtn").addEventListener("click", () => {
-      document.getElementById("exportDataBtn").click();
-    });
-
-    // Header & Banner Sign In buttons
-    document.getElementById("authNavBtn").addEventListener("click", () => {
-      if (currentUser) {
-        document.getElementById("openSettingsBtn").click();
-      } else {
-        showAuthModal("signin");
-      }
-    });
-    document.getElementById("bannerSignInBtn").addEventListener("click", () => {
-      showAuthModal("signin");
-    });
-
-    // Auth Modal Close & Forms
-    const authModal = document.getElementById("authModal");
-    document.getElementById("closeAuthBtn").addEventListener("click", () => { authModal.hidden = true; });
-    authModal.addEventListener("click", (e) => { if (e.target === authModal) authModal.hidden = true; });
-
-    document.getElementById("signInForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const emailInput = document.getElementById("signInEmail");
-      const email = ensureGmailDomain(emailInput.value);
-      emailInput.value = email;
-      if (!isValidEmailFormat(email)) {
-        showAuthError("Please enter a valid email address (for example, name@gmail.com).");
+    document.getElementById("enableNotifBtn").addEventListener("click", async () => {
+      if (!("Notification" in window)) {
+        showToast("Browser notifications aren't supported here.");
         return;
       }
-      const password = document.getElementById("signInPassword").value;
-      const accounts = getAccounts();
-      const acct = accounts[email];
-      if (!acct) {
-        showAuthError("No account found with that email. Switch to Create Account to sign up.");
-        return;
-      }
-      const candidateHash = await hashPassword(password, acct.salt);
-      if (candidateHash !== acct.hash) {
-        showAuthError("Incorrect password. Please try again.");
-        return;
-      }
-      currentUser = { email: acct.email, name: acct.name };
-      setSessionEmail(acct.email);
-      guestDirty = false;
-      state = loadUserState(acct.email);
-      e.target.reset();
-      resetAuthControls();
-      authModal.hidden = true;
-      // Send signed-in users straight to Today!
-      switchView("today");
-      showToast(`Welcome back, ${state.profile.name || acct.name}!`);
+      const perm = await Notification.requestPermission();
+      document.getElementById("notifPermStatus").textContent = getNotifPermissionLabel();
+      showToast(perm === "granted" ? "Browser reminders allowed!" : "Notifications were not allowed.");
+    });
+    document.getElementById("testNotifBtn").addEventListener("click", () => {
+      if (!("Notification" in window)) { showToast("Notifications aren't supported here."); return; }
+      if (Notification.permission !== "granted") { showToast("Click 'Allow Browser Notifications' first."); return; }
+      new Notification("Heal Track — Test Reminder", { body: "Reminders work while this tab is open. General reminder only." });
     });
 
-    document.getElementById("signUpForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const name = document.getElementById("signUpName").value.trim();
-      const emailInput = document.getElementById("signUpEmail");
-      const email = ensureGmailDomain(emailInput.value);
-      emailInput.value = email;
-      if (!isValidEmailFormat(email)) {
-        showAuthError("Please enter a valid email address (for example, name@gmail.com).");
-        return;
-      }
-      const password = document.getElementById("signUpPassword").value;
-      const confirmPw = document.getElementById("signUpConfirm").value;
-      const includeSample = document.getElementById("signUpSample").checked;
-
-      if (!name) {
-        showAuthError("Please enter your first name.");
-        return;
-      }
-      if (password.length < 6) {
-        showAuthError("Password must be at least 6 characters.");
-        return;
-      }
-      if (password !== confirmPw) {
-        showAuthError("Passwords do not match.");
-        return;
-      }
-      const accounts = getAccounts();
-      if (accounts[email]) {
-        showAuthError("An account with this email already exists. Please Sign In instead.");
-        return;
-      }
-
-      const salt = generateSalt();
-      const hash = await hashPassword(password, salt);
-      accounts[email] = { email, name, salt, hash, createdAt: todayISO() };
-      saveAccounts(accounts);
-
-      currentUser = { email, name };
-      setSessionEmail(email);
-      guestDirty = false;
-      state = includeSample ? buildSampleState() : buildEmptyState();
-      state.profile.name = name;
-      state.bannerDismissed = false;
-      saveState();
-
-      e.target.reset();
-      resetAuthControls();
-      authModal.hidden = true;
-      switchView("today");
-      showToast(`Account created! Welcome, ${name} — saved on this device.`);
-    });
-
-    // Sample banner actions
-    document.getElementById("dismissBannerBtn").addEventListener("click", () => {
-      state.bannerDismissed = true; saveState(); renderSampleBanner();
-    });
-    document.getElementById("clearSampleBtn").addEventListener("click", () => {
-      if (confirm("Clear the sample starter data and begin fresh with your own health info?")) {
-        state = buildEmptyState();
-        if (currentUser) state.profile.name = currentUser.name;
-        saveState(); renderAll();
-        showToast("Fresh workspace ready! Start logging anytime.");
-      }
-    });
-
-    // Delegated inline supplement save form submit
-    document.addEventListener("submit", (e) => {
-      const form = e.target.closest("[data-save-supp-form]");
-      if (!form) return;
-      e.preventDefault();
-      const id = form.dataset.saveSuppForm;
-      const supp = state.supplements.find((s) => s.id === id);
-      if (!supp) return;
-      const newName = form.querySelector('input[name="editSuppName"]').value.trim();
-      const newDose = form.querySelector('input[name="editSuppDose"]').value.trim();
-      const newTiming = form.querySelector('select[name="editSuppTiming"]').value;
-      if (!newName || !newDose) return;
-      supp.name = newName;
-      supp.dose = newDose;
-      supp.timing = newTiming;
-      editingSuppId = null;
-      saveState();
-      renderAll();
-      showToast(currentUser ? "Supplement updated!" : "Updated for preview only — sign in to save!");
-    });
-
-    // Escape key cancels active inline/form edit or closes floating drawer/legal modal
-    document.addEventListener("keydown", (e) => {
-      if (e.key !== "Escape") return;
-      if (editingSuppId || editingFoodId || editingMoveId || editingMarkerId) {
-        clearEditModes();
-        renderAll();
-      } else if (floatingChatOpen) {
-        floatingChatOpen = false;
-        syncFloatingWidgetUI();
-      } else if (!legalModal.hidden) {
-        legalModal.hidden = true;
-      }
-    });
-
-    // Cancel edit buttons for Food, Movement, Lab Marker forms
-    document.getElementById("foodCancelEditBtn").addEventListener("click", () => {
-      editingFoodId = null;
-      document.getElementById("foodForm").reset();
-      syncEditFormUI();
-    });
-    document.getElementById("moveCancelEditBtn").addEventListener("click", () => {
-      editingMoveId = null;
-      document.getElementById("movementForm").reset();
-      document.getElementById("moveMinutes").value = "25";
-      syncEditFormUI();
-    });
-    document.getElementById("markerCancelEditBtn").addEventListener("click", () => {
-      editingMarkerId = null;
-      document.getElementById("markerForm").reset();
-      document.getElementById("customMarkerWrap").hidden = true;
-      document.getElementById("markerUnit").readOnly = true;
-      document.getElementById("markerUnit").value = MARKER_PRESETS[document.getElementById("markerPreset").value].unit;
-      document.getElementById("markerDate").value = todayISO();
-      syncEditFormUI();
-    });
-
-    // Date navigation
-    document.getElementById("activeDateInput").addEventListener("change", (e) => {
-      if (e.target.value) { clearEditModes(); activeDate = e.target.value; renderToday(); }
-    });
-    document.getElementById("prevDayBtn").addEventListener("click", () => {
-      clearEditModes(); activeDate = shiftDate(activeDate, -1); renderToday();
-    });
-    document.getElementById("nextDayBtn").addEventListener("click", () => {
-      clearEditModes(); activeDate = shiftDate(activeDate, 1); renderToday();
-    });
-    document.getElementById("jumpTodayBtn").addEventListener("click", () => {
-      clearEditModes(); activeDate = todayISO(); renderToday();
-    });
-
-    // Water & Steps quick controls
-    document.getElementById("waterPlusBtn").addEventListener("click", () => {
-      const log = getDayLog(activeDate); log.water = (log.water || 0) + 1;
-      saveState(); renderAll();
-    });
-    document.getElementById("waterMinusBtn").addEventListener("click", () => {
-      const log = getDayLog(activeDate); log.water = Math.max(0, (log.water || 0) - 1);
-      saveState(); renderAll();
-    });
-    document.getElementById("stepsPlusBtn").addEventListener("click", () => {
-      const log = getDayLog(activeDate); log.steps = (log.steps || 0) + 1000;
-      saveState(); renderAll();
-    });
-    document.getElementById("stepsMinusBtn").addEventListener("click", () => {
-      const log = getDayLog(activeDate); log.steps = Math.max(0, (log.steps || 0) - 500);
-      saveState(); renderAll();
-    });
-
-    // Food form (Add or Edit)
-    document.getElementById("foodForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const name = document.getElementById("foodName").value.trim();
-      if (!name) return;
-      const type = document.getElementById("foodType").value;
-      const feel = document.getElementById("foodFeel").value;
-      const log = getDayLog(activeDate);
-      if (editingFoodId) {
-        const existing = log.food.find((f) => f.id === editingFoodId);
-        if (existing) {
-          existing.name = name;
-          existing.type = type;
-          existing.feel = feel;
-        }
-        editingFoodId = null;
-        e.target.reset();
-        saveState(); renderAll();
-        showToast(currentUser ? "Meal updated!" : "Updated for preview only — sign in to save!");
-      } else {
-        log.food.unshift({ id: createId("fd"), name, type, feel, time: timeNow() });
-        e.target.reset();
-        saveState(); renderAll();
-        showToast(currentUser ? "Meal saved!" : "Added for preview only — sign in to save!");
-      }
-    });
-
-    // Movement form (Add or Edit)
-    document.getElementById("movementForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const name = document.getElementById("moveName").value.trim();
-      const minutes = Number(document.getElementById("moveMinutes").value) || 0;
-      const intensity = document.getElementById("moveIntensity").value;
-      if (!name || minutes <= 0) return;
-      const log = getDayLog(activeDate);
-      const isStepActivity = (txt) => /walk|jog|run|hike|step/i.test(txt);
-      if (editingMoveId) {
-        const existing = log.movement.find((m) => m.id === editingMoveId);
-        if (existing) {
-          const oldSteps = isStepActivity(existing.name) ? Math.round(Number(existing.minutes || 0) * 90) : 0;
-          const newSteps = isStepActivity(name) ? Math.round(minutes * 90) : 0;
-          log.steps = Math.max(0, (log.steps || 0) + (newSteps - oldSteps));
-          existing.name = name;
-          existing.minutes = minutes;
-          existing.intensity = intensity;
-        }
-        editingMoveId = null;
-        e.target.reset();
-        document.getElementById("moveMinutes").value = "25";
-        saveState(); renderAll();
-        showToast(currentUser ? "Activity updated!" : "Updated for preview only — sign in to save!");
-      } else {
-        log.movement.unshift({ id: createId("mv"), name, minutes, intensity, time: timeNow() });
-        if (isStepActivity(name)) {
-          log.steps = (log.steps || 0) + Math.round(minutes * 90);
-        }
-        e.target.reset();
-        document.getElementById("moveMinutes").value = "25";
-        saveState(); renderAll();
-        showToast(currentUser ? "Activity logged!" : "Logged for preview only — sign in to save!");
-      }
-    });
-
-    // Sleep form
-    document.getElementById("sleepForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const bedtime = document.getElementById("sleepBedtime").value;
-      const wake = document.getElementById("sleepWake").value;
-      const hours = calcSleepHours(bedtime, wake);
-      getDayLog(activeDate).sleep = {
-        bedtime,
-        wake,
-        hours,
-        quality: document.getElementById("sleepQuality").value,
-        note: document.getElementById("sleepNote").value.trim()
-      };
-      saveState(); renderAll(); showToast(currentUser ? `Sleep saved (${hours} hrs)!` : `Sleep preview (${hours} hrs) — sign in to save!`);
-    });
-
-    // Supplement add form
-    document.getElementById("suppForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const name = document.getElementById("suppName").value.trim();
-      const dose = document.getElementById("suppDose").value.trim();
-      const timing = document.getElementById("suppTiming").value;
-      if (!name) return;
-      state.supplements.push({ id: createId("sup"), name, dose, timing });
-      e.target.reset();
-      saveState(); renderAll(); showToast(currentUser ? "Supplement added to checklist!" : "Added for preview only — sign in to save!");
-    });
-
-    // Marker preset change
-    document.getElementById("markerPreset").addEventListener("change", (e) => {
-      const preset = MARKER_PRESETS[e.target.value];
-      const customWrap = document.getElementById("customMarkerWrap");
-      const unitInput = document.getElementById("markerUnit");
-      if (e.target.value === "custom") {
-        customWrap.hidden = false;
-        unitInput.readOnly = false;
-        unitInput.value = "";
-        unitInput.placeholder = "e.g., mg/dL";
-      } else {
-        customWrap.hidden = true;
-        unitInput.readOnly = true;
-        unitInput.value = preset.unit;
-      }
-    });
-
-    // Marker form submit (Add or Edit)
-    document.getElementById("markerForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const presetKey = document.getElementById("markerPreset").value;
-      const preset = MARKER_PRESETS[presetKey];
-      const value = Number(document.getElementById("markerValue").value);
-      const date = document.getElementById("markerDate").value || todayISO();
-      const name = presetKey === "custom"
-        ? (document.getElementById("customMarkerName").value.trim() || "Custom Marker")
-        : preset.name;
-      const unit = document.getElementById("markerUnit").value.trim() || "units";
-
-      if (editingMarkerId) {
-        const existing = state.markers.find((m) => m.id === editingMarkerId);
-        if (existing) {
-          existing.presetKey = presetKey;
-          existing.name = name;
-          existing.value = value;
-          existing.unit = unit;
-          existing.date = date;
-        }
-        editingMarkerId = null;
-        saveState(); renderAll();
-        document.getElementById("markerValue").value = "";
-        document.getElementById("customMarkerName").value = "";
-        document.getElementById("customMarkerWrap").hidden = true;
-        document.getElementById("markerUnit").readOnly = true;
-        document.getElementById("markerUnit").value = MARKER_PRESETS[document.getElementById("markerPreset").value].unit;
-        showToast(currentUser ? `${name} updated — Today's timings refreshed!` : `${name} updated for preview only!`);
-      } else {
-        if (presetKey !== "custom") {
-          state.markers = state.markers.filter((m) => m.presetKey !== presetKey);
-        }
-        state.markers.unshift({ id: createId("mk"), presetKey, name, value, unit, date });
-        saveState(); renderAll();
-        document.getElementById("markerValue").value = "";
-        document.getElementById("customMarkerName").value = "";
-        showToast(currentUser ? `${name} saved — Today's timings updated!` : `${name} previewed — sign in to save permanently!`);
-      }
-    });
-
-    // File Upload Flow
-    document.getElementById("reportFileInput").addEventListener("change", (e) => {
-      const file = e.target.files?.[0];
-      const feedback = document.getElementById("uploadFeedback");
-      if (!file) return;
-      if (file.size > 2.2 * 1024 * 1024) {
-        feedback.textContent = "Note: This file is over 2 MB. It will be saved by name & notes only (browser storage limit).";
-        pendingUploadFile = { file, dataUrl: null, textPreview: null };
-      } else {
-        feedback.textContent = "";
-        pendingUploadFile = { file, dataUrl: null, textPreview: null };
-        const reader = new FileReader();
-        if (file.type.startsWith("text/") || /\.(txt|csv)$/i.test(file.name)) {
-          reader.onload = () => { pendingUploadFile.textPreview = String(reader.result || "").slice(0, 8000); };
-          reader.readAsText(file);
-        } else {
-          reader.onload = () => { pendingUploadFile.dataUrl = String(reader.result || ""); };
-          reader.readAsDataURL(file);
-        }
-      }
-      document.getElementById("selectedFileLabel").textContent = `Selected: ${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`;
-      document.getElementById("reportTitleInput").value = file.name.replace(/\.[^.]+$/, "").replace(/[-_]/g, " ");
-      document.getElementById("reportDateInput").value = todayISO();
-      document.getElementById("reportMetaForm").hidden = false;
-    });
-
-    document.getElementById("cancelUploadBtn").addEventListener("click", () => {
-      pendingUploadFile = null;
-      document.getElementById("reportMetaForm").hidden = true;
-      document.getElementById("reportFileInput").value = "";
-      document.getElementById("uploadFeedback").textContent = "";
-    });
-
-    document.getElementById("reportMetaForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      if (!pendingUploadFile) return;
-      const newDoc = {
-        id: createId("doc"),
-        title: document.getElementById("reportTitleInput").value.trim(),
-        date: document.getElementById("reportDateInput").value || todayISO(),
-        fileName: pendingUploadFile.file.name,
-        mimeType: pendingUploadFile.file.type || "",
-        notes: document.getElementById("reportNotesInput").value.trim(),
-        dataUrl: pendingUploadFile.dataUrl,
-        textPreview: pendingUploadFile.textPreview
-      };
-      state.documents.unshift(newDoc);
-      if (saveState()) {
-        pendingUploadFile = null;
-        e.target.reset();
-        e.target.hidden = true;
-        document.getElementById("reportFileInput").value = "";
-        document.getElementById("uploadFeedback").textContent = "Saved securely inside your Heal Track vault!";
-        renderAll();
-        showToast(currentUser ? "Report saved to vault!" : "Report previewed only — sign in to save!");
-      }
-    });
-
-    // Floating Today/Records Dr. Das form
-    document.getElementById("todayChatForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const input = document.getElementById("todayChatInput");
-      const val = input.value;
-      input.value = "";
-      sendToDrDas(val);
-    });
-
-    // Voice Agent Controls
-    document.getElementById("chatMicBtn").addEventListener("click", () => startListening("chat"));
-    document.getElementById("todayMicBtn").addEventListener("click", () => startListening("today"));
-    document.getElementById("stopListenBannerBtn").addEventListener("click", stopListening);
-    document.getElementById("stopSpeakingBtn").addEventListener("click", stopSpeaking);
-
-    document.getElementById("autoSpeakToggleBtn").addEventListener("click", () => {
-      autoSpeak = !autoSpeak;
-      if (!autoSpeak) stopSpeaking();
-      syncVoiceUI();
-      showToast(autoSpeak ? "Dr. Das voice replies turned ON." : "Dr. Das voice replies muted.");
-    });
-    document.getElementById("todayAutoSpeakBtn").addEventListener("click", () => {
-      autoSpeak = !autoSpeak;
-      if (!autoSpeak) stopSpeaking();
-      syncVoiceUI();
-      showToast(autoSpeak ? "Dr. Das voice replies turned ON." : "Dr. Das voice replies muted.");
-    });
-
-    // Live Voice Call Overlay Controls
-    document.getElementById("openVoiceModeBtn").addEventListener("click", openVoiceMode);
-    document.getElementById("closeVoiceModeBtn").addEventListener("click", closeVoiceMode);
-    document.getElementById("vcEndBtn").addEventListener("click", closeVoiceMode);
-    document.getElementById("vcOrbBtn").addEventListener("click", () => startListening("call"));
-    document.getElementById("vcMicBtn").addEventListener("click", () => startListening("call"));
-    document.getElementById("vcVoiceSelect").addEventListener("change", (e) => {
-      selectedVoiceURI = e.target.value;
-    });
-    document.getElementById("voiceCallModal").addEventListener("click", (e) => {
-      if (e.target.id === "voiceCallModal") closeVoiceMode();
-    });
-
-    // Chat form
-    document.getElementById("chatForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const input = document.getElementById("chatInput");
-      const val = input.value;
-      input.value = "";
-      sendToDrDas(val);
-    });
-
-    document.getElementById("clearChatBtn").addEventListener("click", () => {
-      emergencyAlertActive = false;
-      state.chat = [
-        { role: "bot", time: timeNow(), text: "Fresh chat started! I'm Dr. Das, your AI Wellness Guide (not a doctor). Ask about your food, sleep, supplements, or lab reports." }
-      ];
-      saveState(); renderDrDas();
-    });
-
-    // Settings Modal
-    const modal = document.getElementById("settingsModal");
-    function updateBmiPreview() {
-      const box = document.getElementById("bmiLivePreview");
-      const w = document.getElementById("settingWeight").value;
-      const h = document.getElementById("settingHeight").value;
-      const info = calcBMI(w, h);
-      if (!info) { box.hidden = true; return; }
-      const sugg = suggestGoalsFromProfile(w, document.getElementById("settingActivity").value, document.getElementById("settingAge").value);
-      box.hidden = false;
-      box.textContent = `General BMI: ${info.bmi} (${info.label}) · ${cmToFeetIn(h)} · Suggested water: ${sugg.waterGoal} glasses/day`;
-    }
-    ["settingWeight", "settingHeight", "settingAge", "settingActivity"].forEach((id) => {
-      document.getElementById(id).addEventListener("input", updateBmiPreview);
-      document.getElementById(id).addEventListener("change", updateBmiPreview);
-    });
     document.getElementById("applySmartGoalsBtn").addEventListener("click", () => {
-      const sugg = suggestGoalsFromProfile(
-        document.getElementById("settingWeight").value,
-        document.getElementById("settingActivity").value,
-        document.getElementById("settingAge").value
-      );
+      const sugg = suggestGoalsFromProfile(document.getElementById("settingWeight").value, document.getElementById("settingActivity").value, document.getElementById("settingAge").value);
       document.getElementById("settingWater").value = sugg.waterGoal;
       document.getElementById("settingSteps").value = sugg.stepGoal;
       document.getElementById("settingSleep").value = sugg.sleepGoal;
-      showToast("Smart daily goals applied! Click Save to keep them.");
+      showToast("Suggested goals filled — click Save to keep them.");
     });
-
-    document.getElementById("openSettingsBtn").addEventListener("click", () => {
-      document.getElementById("settingName").value = state.profile.name || "";
-      document.getElementById("settingWeight").value = state.profile.weightKg || "";
-      document.getElementById("settingHeight").value = state.profile.heightCm || "";
-      document.getElementById("settingAge").value = state.profile.age || "";
-      document.getElementById("settingActivity").value = state.profile.activity || "Lightly Active";
-      document.getElementById("settingGoal").value = state.profile.goal || "More Energy";
-      document.getElementById("settingDiet").value = state.profile.diet || "Balanced / No restriction";
-      document.getElementById("settingWater").value = state.profile.waterGoal;
-      document.getElementById("settingSteps").value = state.profile.stepGoal;
-      document.getElementById("settingSleep").value = state.profile.sleepGoal;
-      updateBmiPreview();
-      modal.hidden = false;
-    });
-    document.getElementById("closeSettingsBtn").addEventListener("click", () => { modal.hidden = true; });
-    modal.addEventListener("click", (e) => { if (e.target === modal) modal.hidden = true; });
 
     document.getElementById("settingsForm").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -3077,212 +2311,291 @@
       state.profile.waterGoal = Math.max(1, Number(document.getElementById("settingWater").value) || 8);
       state.profile.stepGoal = Math.max(500, Number(document.getElementById("settingSteps").value) || 7000);
       state.profile.sleepGoal = Math.max(4, Number(document.getElementById("settingSleep").value) || 7.5);
-      saveState(); renderAll(); modal.hidden = true;
-      showToast(currentUser ? "Profile & routine updated!" : "Profile updated for this visit — sign in to save!");
-    });
 
-    // Doctor Visit Summary Modal
-    const docSumModal = document.getElementById("doctorSummaryModal");
-    document.getElementById("closeDoctorSummaryBtn").addEventListener("click", () => { docSumModal.hidden = true; });
-    docSumModal.addEventListener("click", (e) => { if (e.target === docSumModal) docSumModal.hidden = true; });
-    document.getElementById("printSummaryBtn").addEventListener("click", () => {
-      window.print();
-    });
-
-    // Export Backup
-    document.getElementById("exportDataBtn").addEventListener("click", () => {
-      if (!currentUser) {
-        showToast("Sign in first to export your saved account data.");
-        return;
+      const rems = { ...defaultReminders(), ...(state.reminders || {}) };
+      ["water", "move", "supp", "sleep"].forEach((k) => {
+        const cap = k.charAt(0).toUpperCase() + k.slice(1);
+        rems[k] = {
+          ...rems[k],
+          enabled: document.getElementById(`rem${cap}Enabled`).checked,
+          time: document.getElementById(`rem${cap}Time`).value || rems[k].time
+        };
+      });
+      state.reminders = rems;
+      if (activeProfile && state.profile.name) {
+        const list = getProfiles();
+        const item = list.find((x) => x.id === activeProfile.id);
+        if (item) { item.name = state.profile.name; saveProfiles(list); activeProfile = item; }
       }
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `heal-track-backup-${todayISO()}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast("Backup downloaded!");
+      saveState(); renderAll(); document.getElementById("settingsModal").hidden = true;
+      showToast(activeProfile ? "Profile & reminders saved locally!" : "Updated for this preview (create a local profile to save).");
     });
 
-    // Import Backup
+    // Example data & clear
+    document.getElementById("dismissBannerBtn").addEventListener("click", () => { state.bannerDismissed = true; saveState(); renderSampleBanner(); });
+    document.getElementById("clearSampleBtn").addEventListener("click", () => {
+      if (confirm("Clear the example data and start completely blank?")) {
+        state = buildEmptyState();
+        if (activeProfile) state.profile.name = activeProfile.name;
+        saveState(); renderAll(); showToast("Cleared — starting fresh!");
+      }
+    });
+    document.getElementById("loadExampleBtn").addEventListener("click", () => {
+      if (confirm("Load optional example data to explore? This will replace your current entries.")) {
+        state = buildExampleState();
+        if (activeProfile) state.profile.name = activeProfile.name;
+        saveState(); renderAll(); document.getElementById("settingsModal").hidden = true;
+        showToast("Example data loaded (clearly labeled).");
+      }
+    });
+    document.getElementById("clearAllDataBtn").addEventListener("click", () => {
+      if (confirm("Clear all logs, lab values, and chat history? Your local profile name stays.")) {
+        state = buildEmptyState();
+        if (activeProfile) state.profile.name = activeProfile.name;
+        unsavedDirty = false; emergencyAlertActive = false;
+        saveState(); renderAll(); document.getElementById("settingsModal").hidden = true;
+        showToast("Logs cleared.");
+      }
+    });
+
+    // Export / Import Backup
+    document.getElementById("exportDataBtn").addEventListener("click", exportJsonBackup);
+    document.getElementById("legalExportBtn").addEventListener("click", exportJsonBackup);
     document.getElementById("importDataInput").addEventListener("change", (e) => {
-      if (!currentUser) {
-        showToast("Sign in first to import a backup.");
-        e.target.value = "";
-        return;
-      }
+      if (!activeProfile) { showToast("Create a local profile first to import a backup."); e.target.value = ""; return; }
       const file = e.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
         try {
           const parsed = JSON.parse(String(reader.result));
-          if (!parsed || typeof parsed !== "object" || !parsed.logs) throw new Error("Invalid file");
-          state = { ...buildEmptyState(), ...parsed };
-          saveState(); renderAll(); modal.hidden = true;
-          showToast("Backup restored successfully!");
-        } catch {
-          showToast("Couldn't read that backup file. Please choose a valid Heal Track .json file.");
-        }
+          if (!parsed || typeof parsed !== "object" || !parsed.logs) throw new Error("Invalid");
+          state = normalizeLoadedState(parsed);
+          saveState(); renderAll(); document.getElementById("settingsModal").hidden = true;
+          showToast("Backup restored!");
+        } catch { showToast("Couldn't read that .json backup file."); }
       };
       reader.readAsText(file);
       e.target.value = "";
     });
 
-    document.getElementById("resetSampleBtn").addEventListener("click", () => {
-      if (confirm("Replace current data with the sample starter data?")) {
-        state = buildSampleState();
-        if (currentUser) state.profile.name = currentUser.name;
-        saveState(); renderAll(); modal.hidden = true;
-        showToast("Sample starter data restored.");
+    // Inline Supplement Save
+    document.addEventListener("submit", (e) => {
+      const form = e.target.closest("[data-save-supp-form]");
+      if (!form) return;
+      e.preventDefault();
+      const s = state.supplements.find((x) => x.id === form.dataset.saveSuppForm);
+      if (!s) return;
+      s.name = form.querySelector('input[name="editSuppName"]').value.trim();
+      s.dose = form.querySelector('input[name="editSuppDose"]').value.trim();
+      s.timing = form.querySelector('select[name="editSuppTiming"]').value;
+      editingSuppId = null;
+      saveState(); renderAll(); showToast("Supplement updated!");
+    });
+
+    // Legal / Print / Preview modals
+    document.getElementById("closeLegalBtn").addEventListener("click", () => { document.getElementById("legalModal").hidden = true; });
+    document.getElementById("legalModal").addEventListener("click", (e) => { if (e.target.id === "legalModal") e.target.hidden = true; });
+    document.getElementById("closeDoctorSummaryBtn").addEventListener("click", () => { document.getElementById("doctorSummaryModal").hidden = true; });
+    document.getElementById("printSummaryBtn").addEventListener("click", () => window.print());
+    document.getElementById("closePreviewBtn").addEventListener("click", () => { document.getElementById("previewModal").hidden = true; });
+
+    // Date & Quick Buttons
+    document.getElementById("activeDateInput").addEventListener("change", (e) => { if (e.target.value) { clearEditModes(); activeDate = e.target.value; renderToday(); } });
+    document.getElementById("prevDayBtn").addEventListener("click", () => { clearEditModes(); activeDate = shiftDate(activeDate, -1); renderToday(); });
+    document.getElementById("nextDayBtn").addEventListener("click", () => { clearEditModes(); activeDate = shiftDate(activeDate, 1); renderToday(); });
+    document.getElementById("jumpTodayBtn").addEventListener("click", () => { clearEditModes(); activeDate = todayISO(); renderToday(); });
+    document.getElementById("waterPlusBtn").addEventListener("click", () => { const l = getDayLog(activeDate); l.water = (l.water || 0) + 1; saveState(); renderAll(); });
+    document.getElementById("waterMinusBtn").addEventListener("click", () => { const l = getDayLog(activeDate); l.water = Math.max(0, (l.water || 0) - 1); saveState(); renderAll(); });
+    document.getElementById("stepsPlusBtn").addEventListener("click", () => { const l = getDayLog(activeDate); l.steps = (l.steps || 0) + 1000; saveState(); renderAll(); });
+    document.getElementById("stepsMinusBtn").addEventListener("click", () => { const l = getDayLog(activeDate); l.steps = Math.max(0, (l.steps || 0) - 500); saveState(); renderAll(); });
+
+    // Forms: Food, Movement, Sleep, Supplements
+    document.getElementById("foodCancelEditBtn").addEventListener("click", () => { editingFoodId = null; document.getElementById("foodForm").reset(); syncEditFormUI(); });
+    document.getElementById("moveCancelEditBtn").addEventListener("click", () => { editingMoveId = null; document.getElementById("movementForm").reset(); document.getElementById("moveMinutes").value = "25"; syncEditFormUI(); });
+    document.getElementById("markerCancelEditBtn").addEventListener("click", () => {
+      editingMarkerId = null;
+      document.getElementById("markerForm").reset();
+      applyMarkerPresetFields(document.getElementById("markerPreset").value);
+      document.getElementById("markerDate").value = todayISO();
+      syncEditFormUI();
+    });
+
+    document.getElementById("foodForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("foodName").value.trim();
+      if (!name) return;
+      const l = getDayLog(activeDate);
+      if (editingFoodId) {
+        const ex = l.food.find((f) => f.id === editingFoodId);
+        if (ex) { ex.name = name; ex.type = document.getElementById("foodType").value; ex.feel = document.getElementById("foodFeel").value; }
+        editingFoodId = null;
+      } else {
+        l.food.unshift({ id: createId("fd"), name, type: document.getElementById("foodType").value, feel: document.getElementById("foodFeel").value, time: timeNow() });
+      }
+      e.target.reset(); saveState(); renderAll(); showToast(activeProfile ? "Meal saved locally!" : "Added (unsaved preview).");
+    });
+
+    document.getElementById("movementForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("moveName").value.trim();
+      const minutes = Number(document.getElementById("moveMinutes").value) || 0;
+      const intensity = document.getElementById("moveIntensity").value;
+      if (!name || minutes <= 0) return;
+      const l = getDayLog(activeDate);
+      const isStep = (t) => /walk|jog|run|hike|step/i.test(t);
+      if (editingMoveId) {
+        const ex = l.movement.find((m) => m.id === editingMoveId);
+        if (ex) {
+          l.steps = Math.max(0, (l.steps || 0) + (isStep(name) ? Math.round(minutes * 90) : 0) - (isStep(ex.name) ? Math.round(Number(ex.minutes) * 90) : 0));
+          ex.name = name; ex.minutes = minutes; ex.intensity = intensity;
+        }
+        editingMoveId = null;
+      } else {
+        l.movement.unshift({ id: createId("mv"), name, minutes, intensity, time: timeNow() });
+        if (isStep(name)) l.steps = (l.steps || 0) + Math.round(minutes * 90);
+      }
+      e.target.reset(); document.getElementById("moveMinutes").value = "25"; saveState(); renderAll();
+      showToast(activeProfile ? "Activity saved locally!" : "Added (unsaved preview).");
+    });
+
+    document.getElementById("sleepForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const bedtime = document.getElementById("sleepBedtime").value;
+      const wake = document.getElementById("sleepWake").value;
+      const hours = calcSleepHours(bedtime, wake);
+      getDayLog(activeDate).sleep = { bedtime, wake, hours, quality: document.getElementById("sleepQuality").value, note: document.getElementById("sleepNote").value.trim() };
+      saveState(); renderAll(); showToast(`Sleep logged (${hours} hrs).`);
+    });
+
+    document.getElementById("suppForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("suppName").value.trim();
+      const dose = document.getElementById("suppDose").value.trim();
+      if (!name) return;
+      state.supplements.push({ id: createId("sup"), name, dose, timing: document.getElementById("suppTiming").value });
+      e.target.reset(); saveState(); renderAll(); showToast("Added to supplements list.");
+    });
+
+    // Lab Value Manual Form (with custom unit & min/max range!)
+    document.getElementById("markerPreset").addEventListener("change", (e) => applyMarkerPresetFields(e.target.value));
+    document.getElementById("markerForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const presetKey = document.getElementById("markerPreset").value;
+      const preset = MARKER_PRESETS[presetKey];
+      const name = presetKey === "custom" ? (document.getElementById("customMarkerName").value.trim() || "Custom Marker") : preset.name;
+      const value = Number(document.getElementById("markerValue").value);
+      const unit = document.getElementById("markerUnit").value.trim() || "units";
+      const refLowRaw = document.getElementById("markerRefLow").value.trim();
+      const refHighRaw = document.getElementById("markerRefHigh").value.trim();
+      const refLow = refLowRaw === "" ? "" : Number(refLowRaw);
+      const refHigh = refHighRaw === "" ? "" : Number(refHighRaw);
+      const date = document.getElementById("markerDate").value || todayISO();
+
+      if (editingMarkerId) {
+        const ex = state.markers.find((m) => m.id === editingMarkerId);
+        if (ex) { ex.presetKey = presetKey; ex.name = name; ex.value = value; ex.unit = unit; ex.refLow = refLow; ex.refHigh = refHigh; ex.date = date; }
+        editingMarkerId = null;
+      } else {
+        if (presetKey !== "custom") state.markers = state.markers.filter((m) => m.presetKey !== presetKey);
+        state.markers.unshift({ id: createId("mk"), presetKey, name, value, unit, refLow, refHigh, date });
+      }
+      document.getElementById("markerValue").value = "";
+      document.getElementById("customMarkerName").value = "";
+      saveState(); renderAll();
+      showToast(activeProfile ? `${name} saved locally.` : `${name} added (unsaved preview).`);
+    });
+
+    // File storage (explicitly NO automatic PDF reading)
+    document.getElementById("reportFileInput").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      const fb = document.getElementById("uploadFeedback");
+      if (!file) return;
+      pendingUploadFile = { file, dataUrl: null, textPreview: null };
+      if (file.size > 2.2 * 1024 * 1024) {
+        fb.textContent = "Over 2 MB — saved by file name & notes only. Remember to enter lab values manually on the right.";
+      } else {
+        fb.textContent = "File ready to store locally (not scanned automatically).";
+        const reader = new FileReader();
+        if (file.type.startsWith("text/") || /\.(txt|csv)$/i.test(file.name)) {
+          reader.onload = () => { pendingUploadFile.textPreview = String(reader.result || "").slice(0, 8000); };
+          reader.readAsText(file);
+        } else {
+          reader.onload = () => { pendingUploadFile.dataUrl = String(reader.result || ""); };
+          reader.readAsDataURL(file);
+        }
+      }
+      document.getElementById("selectedFileLabel").textContent = `Selected: ${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`;
+      document.getElementById("reportTitleInput").value = file.name.replace(/\.[^.]+$/, "").replace(/[-_]/g, " ");
+      document.getElementById("reportDateInput").value = todayISO();
+      document.getElementById("reportMetaForm").hidden = false;
+    });
+    document.getElementById("cancelUploadBtn").addEventListener("click", () => {
+      pendingUploadFile = null; document.getElementById("reportMetaForm").hidden = true;
+      document.getElementById("reportFileInput").value = ""; document.getElementById("uploadFeedback").textContent = "";
+    });
+    document.getElementById("reportMetaForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!pendingUploadFile) return;
+      state.documents.unshift({
+        id: createId("doc"),
+        title: document.getElementById("reportTitleInput").value.trim(),
+        date: document.getElementById("reportDateInput").value || todayISO(),
+        fileName: pendingUploadFile.file.name,
+        mimeType: pendingUploadFile.file.type || "",
+        notes: document.getElementById("reportNotesInput").value.trim(),
+        dataUrl: pendingUploadFile.dataUrl,
+        textPreview: pendingUploadFile.textPreview
+      });
+      if (saveState()) {
+        pendingUploadFile = null; e.target.reset(); e.target.hidden = true;
+        document.getElementById("reportFileInput").value = "";
+        document.getElementById("uploadFeedback").textContent = "File stored locally (not auto-scanned — enter lab values manually).";
+        renderAll();
       }
     });
 
-    document.getElementById("clearAllDataBtn").addEventListener("click", () => {
-      if (confirm("Clear all Heal Track logs, reports, and chat for this session/account? (Your login will stay.)")) {
-        state = buildEmptyState();
-        if (currentUser) state.profile.name = currentUser.name;
-        guestDirty = false;
-        emergencyAlertActive = false;
-        saveState(); renderAll(); modal.hidden = true;
-        showToast("All logs cleared. Starting fresh!");
-      }
+    // Chat & voice
+    document.getElementById("chatForm").addEventListener("submit", (e) => { e.preventDefault(); const i = document.getElementById("chatInput"); const v = i.value; i.value = ""; sendToMaya(v); });
+    document.getElementById("todayChatForm").addEventListener("submit", (e) => { e.preventDefault(); const i = document.getElementById("todayChatInput"); const v = i.value; i.value = ""; sendToMaya(v); });
+    document.getElementById("clearChatBtn").addEventListener("click", () => {
+      emergencyAlertActive = false;
+      state.chat = [{ role: "bot", time: timeNow(), text: "Fresh chat started! I'm Maya, your rule-based wellness guide (not a doctor, no cloud AI yet)." }];
+      saveState(); renderMayaChat();
     });
+    document.getElementById("chatMicBtn").addEventListener("click", () => startListening("chat"));
+    document.getElementById("todayMicBtn").addEventListener("click", () => startListening("today"));
+    document.getElementById("stopListenBannerBtn").addEventListener("click", stopListening);
+    document.getElementById("stopSpeakingBtn").addEventListener("click", stopSpeaking);
+    document.getElementById("autoSpeakToggleBtn").addEventListener("click", () => { autoSpeak = !autoSpeak; if (!autoSpeak) stopSpeaking(); syncVoiceUI(); });
+    document.getElementById("todayAutoSpeakBtn").addEventListener("click", () => { autoSpeak = !autoSpeak; if (!autoSpeak) stopSpeaking(); syncVoiceUI(); });
+    document.getElementById("openVoiceModeBtn").addEventListener("click", openVoiceMode);
+    document.getElementById("closeVoiceModeBtn").addEventListener("click", closeVoiceMode);
+    document.getElementById("vcEndBtn").addEventListener("click", closeVoiceMode);
+    document.getElementById("vcOrbBtn").addEventListener("click", () => startListening("call"));
+    document.getElementById("vcMicBtn").addEventListener("click", () => startListening("call"));
+    document.getElementById("vcVoiceSelect").addEventListener("change", (e) => { selectedVoiceURI = e.target.value; });
 
-    // Preview Modal Close
-    const previewModal = document.getElementById("previewModal");
-    document.getElementById("closePreviewBtn").addEventListener("click", () => { previewModal.hidden = true; });
-    previewModal.addEventListener("click", (e) => { if (e.target === previewModal) previewModal.hidden = true; });
-  }
-
-  function openDoctorSummary() {
-    const p = state.profile;
-    const bmiInfo = calcBMI(p.weightKg, p.heightCm);
-    const streaks = calcStreaks();
-    const routine = buildCustomRoutine();
-    const conflicts = detectSupplementConflicts();
-
-    const days7 = Array.from({ length: 7 }, (_, i) => shiftDate(todayISO(), i - 6));
-    const logs7 = days7.map((d) => state.logs[d]).filter(Boolean);
-    const avgWater = logs7.length ? (logs7.reduce((s, l) => s + Number(l.water || 0), 0) / logs7.length).toFixed(1) : "0";
-    const avgSteps = logs7.length ? Math.round(logs7.reduce((s, l) => s + Number(l.steps || 0), 0) / logs7.length).toLocaleString() : "0";
-    const sleepLogs = logs7.filter((l) => l.sleep && l.sleep.hours);
-    const avgSleep = sleepLogs.length ? (sleepLogs.reduce((s, l) => s + Number(l.sleep.hours), 0) / sleepLogs.length).toFixed(1) : "—";
-    const avgMeals = logs7.length ? (logs7.reduce((s, l) => s + (l.food?.length || 0), 0) / logs7.length).toFixed(1) : "0";
-
-    const todayFmt = new Date().toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
-    const displayName = p.name || (currentUser ? currentUser.name : "Guest Patient");
-
-    const sheet = document.getElementById("doctorSummarySheet");
-    sheet.innerHTML = `
-      <div class="ds-header">
-        <div>
-          <h3 class="ds-brand">Heal <span>Track</span> — Patient Summary</h3>
-          <p class="ds-subtitle">Single-sheet overview of daily routine, habits, supplements &amp; saved lab markers</p>
-        </div>
-        <div class="ds-meta">
-          <strong>${escapeHtml(displayName)}</strong><br />
-          Generated: ${escapeHtml(todayFmt)}<br />
-          Goal: ${escapeHtml(p.goal || "General Wellness")}
-        </div>
-      </div>
-
-      <div class="ds-grid-4">
-        <div class="ds-stat-box"><span>Weight / Height</span><strong>${p.weightKg ? `${escapeHtml(p.weightKg)} kg` : "—"} / ${p.heightCm ? `${escapeHtml(p.heightCm)} cm` : "—"}</strong></div>
-        <div class="ds-stat-box"><span>BMI (General)</span><strong>${bmiInfo ? `${bmiInfo.bmi} (${bmiInfo.label})` : "—"}</strong></div>
-        <div class="ds-stat-box"><span>Age / Activity</span><strong>${p.age ? `${escapeHtml(p.age)} yrs` : "—"} &bull; ${escapeHtml(p.activity || "—")}</strong></div>
-        <div class="ds-stat-box"><span>Diet Preference</span><strong>${escapeHtml(p.diet || "Balanced")}</strong></div>
-      </div>
-
-      <div class="ds-section">
-        <h4>7-Day Habit Averages &amp; Active Goal Streaks</h4>
-        <div class="ds-grid-4">
-          <div class="ds-stat-box"><span>Avg Water / Day</span><strong>${avgWater} / ${p.waterGoal} gl (${streaks.water.current}d streak)</strong></div>
-          <div class="ds-stat-box"><span>Avg Steps / Day</span><strong>${avgSteps} (${streaks.steps.current}d streak)</strong></div>
-          <div class="ds-stat-box"><span>Avg Sleep / Night</span><strong>${avgSleep === "—" ? "—" : `${avgSleep} hrs`} (${streaks.sleep.current}d streak)</strong></div>
-          <div class="ds-stat-box"><span>Avg Meals Logged</span><strong>${avgMeals} / day</strong></div>
-        </div>
-      </div>
-
-      <div class="ds-section">
-        <h4>Saved Lab Markers</h4>
-        ${state.markers.length
-          ? `<table class="ds-table">
-              <thead><tr><th>Marker</th><th>Value</th><th>Typical Range</th><th>Status</th><th>Date</th></tr></thead>
-              <tbody>
-                ${state.markers.map((m) => {
-                  const ev = evaluateMarker(m);
-                  return `<tr><td><strong>${escapeHtml(m.name)}</strong></td><td>${escapeHtml(m.value)} ${escapeHtml(m.unit)}</td><td>${escapeHtml(ev.preset.refText)}</td><td>${escapeHtml(ev.label)}</td><td>${escapeHtml(m.date)}</td></tr>`;
-                }).join("")}
-              </tbody>
-            </table>`
-          : `<p style="margin:0;color:#64748B">No lab markers entered yet.</p>`}
-      </div>
-
-      <div class="ds-two-col">
-        <div class="ds-section">
-          <h4>Current Supplements &amp; Timings</h4>
-          ${state.supplements.length
-            ? `<table class="ds-table">
-                <thead><tr><th>Supplement</th><th>Dose</th><th>Timing</th></tr></thead>
-                <tbody>
-                  ${state.supplements.map((s) => `<tr><td><strong>${escapeHtml(s.name)}</strong></td><td>${escapeHtml(s.dose)}</td><td>${escapeHtml(s.timing)}</td></tr>`).join("")}
-                </tbody>
-              </table>
-              ${conflicts.length ? `<p style="margin:0.4rem 0 0;font-size:0.74rem;color:#92400E"><strong>Spacing notes:</strong> ${conflicts.map((c) => escapeHtml(c)).join(" | ")}</p>` : ""}`
-            : `<p style="margin:0;color:#64748B">No supplements listed.</p>`}
-        </div>
-
-        <div class="ds-section">
-          <h4>Current Daily Routine Plan</h4>
-          <ul class="ds-list">
-            ${routine.map((r) => `<li><strong>${escapeHtml(r.time)}:</strong> ${escapeHtml(r.title)}</li>`).join("")}
-          </ul>
-        </div>
-      </div>
-
-      <div class="ds-section" style="margin-bottom:0">
-        <h4>Patient Notes / Questions for Doctor</h4>
-        <textarea class="ds-notes-box" placeholder="Optional: write any symptoms, recent changes, or questions before printing..."></textarea>
-      </div>
-
-      <div class="ds-footer">
-        Generated by Heal Track (Device-Only Preview V1) — Patient-reported wellness summary for discussion with a licensed clinician. Typical reference ranges are general guides; clinical decisions and prescriptions should always be confirmed by your doctor.
-      </div>
-    `;
-
-    document.getElementById("doctorSummaryModal").hidden = false;
-  }
-
-  function openDocPreview(docId) {
-    const doc = state.documents.find((d) => d.id === docId);
-    if (!doc) return;
-    document.getElementById("previewTitle").textContent = doc.title;
-    const body = document.getElementById("previewContent");
-    if (doc.dataUrl && doc.mimeType?.startsWith("image/")) {
-      body.innerHTML = `<img src="${doc.dataUrl}" alt="${escapeHtml(doc.title)}" style="border-radius:12px;max-height:65vh;margin:auto" />`;
-    } else if (doc.dataUrl && doc.mimeType === "application/pdf") {
-      body.innerHTML = `<iframe src="${doc.dataUrl}" style="width:100%;height:65vh;border:1px solid #E2E8F0;border-radius:12px"></iframe>`;
-    } else if (doc.textPreview) {
-      body.innerHTML = `<pre>${escapeHtml(doc.textPreview)}</pre>`;
-    } else {
-      body.innerHTML = `<p><strong>File:</strong> ${escapeHtml(doc.fileName)}</p><p><strong>Date:</strong> ${escapeHtml(doc.date)}</p><p>${escapeHtml(doc.notes || "Stored as metadata in your local vault.")}</p>`;
+    // Real browser back/forward routing
+    window.addEventListener("popstate", () => switchView(viewFromLocation(), null, { skipRoutePush: true }));
+    if (IS_FILE_PROTOCOL) {
+      window.addEventListener("hashchange", () => switchView(viewFromLocation(), null, { skipRoutePush: true }));
     }
-    document.getElementById("previewModal").hidden = false;
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      if (editingSuppId || editingFoodId || editingMoveId || editingMarkerId) { clearEditModes(); renderAll(); }
+      else if (floatingChatOpen) { floatingChatOpen = false; syncFloatingWidgetUI(); }
+    });
   }
 
   // Init
   if (canSpeak) {
     populateVoicePicker();
-    if ("onvoiceschanged" in window.speechSynthesis) {
-      window.speechSynthesis.onvoiceschanged = populateVoicePicker;
-    }
+    if ("onvoiceschanged" in window.speechSynthesis) window.speechSynthesis.onvoiceschanged = populateVoicePicker;
   }
-  initPasswordToggles();
-  bindGmailSuggestion("signInEmail", "signInEmailList", "signInEmailSuggest");
-  bindGmailSuggestion("signUpEmail", "signUpEmailList", "signUpEmailSuggest");
   bindEvents();
-  // Apply initial route cleanly (signed-in -> Today, guest -> Home)
-  switchView(activeView);
+  switchView(activeView, null, { replaceRoute: true });
+  // Check due browser reminders every 30 seconds while tab is open
+  setInterval(checkDueReminders, 30000);
 })();

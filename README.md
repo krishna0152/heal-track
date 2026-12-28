@@ -1,31 +1,28 @@
-# Heal Track — Personal Health Manager (V1.5 · Device-Only Preview)
+# Heal Track — Personal Health Tracker (Device-Only Preview)
 
-Your calm personal health manager built with pure HTML, CSS, and JavaScript — no build step required.
+Your calm personal health tracker built with pure HTML, CSS, and JavaScript — no build step required.
 
-## How to Open Heal Track
-1. Go to this folder on your computer:
-   `C:\Users\krishna sai\.gemini\antigravity\scratch\heal-track`
-2. Double-click **`index.html`**.
-3. It opens immediately in your web browser (Chrome, Edge, Safari, or Firefox).
+## Files Included
+- `index.html` — Main app page
+- `styles.css` — Design system & responsive styles
+- `app.js` — Local storage, daily trackers, manual lab value guide, reminders, and Maya (rule-based wellness guide)
+- `vercel.json` — Clean URL routing for Vercel (`/`, `/today`, `/records`, `/chat`)
+- `README.md` — This guide
 
-## What's Inside (V1.5)
-- **Home (for visitors):** Full landing page with a live snapshot, dark analytics card, Dr. Das preview, comparison table, and FAQ.
-- **Today (default start screen when signed in):** Cleaner, decluttered daily tracker for Food & Water, Movement & Steps, Sleep, and Supplements — with:
-  - **1-tap quick logging** (recent & favorite meal chips + quick walk, yoga, stretch, and workout presets).
-  - Compact **Body Profile** button in the top bar (opens Settings & BMI calculator).
-  - Collapsible **7-Day Rhythm & Goal Streaks** section so Today stays focused.
-  - Chronologically sorted **Custom Routine & Timings** driven by your medical records.
-  - **Floating "Ask Dr. Das" button** in the bottom-right corner (opens a compact quick-chat drawer anytime on Today or Records).
-- **Records:** Upload medical report files (PDF/image/text) and add or edit key lab markers (Vitamin D, B12, Iron/Ferritin, HbA1c, Fasting Sugar, Thyroid TSH, Cholesterol, Hemoglobin, or custom). Every flagged value updates your Today timings automatically.
-- **Dr. Das — AI Wellness Guide (Not a doctor):** Friendly everyday habit & timing guide with text + browser voice input/output. Includes an automatic **Urgent Symptom Alert** banner if emergency red-flag symptoms are mentioned.
-- **Privacy Policy, Terms of Use & Delete My Data:** Plain-English links in the footer, sign-in window, and Settings — including one-click permanent deletion of your local account and all saved data.
-- **Settings (gear icon):** Edit your Body & Lifestyle Profile, daily water/step/sleep goals, **Export JSON Backup**, **Import Backup**, clear logs, or **Delete Account & All Data**.
+## Honest V1 Capabilities & Limits
+- **Local-only profiles (no passwords, no cloud sync):** Create a local profile using just your first name to save data inside this browser (~5 MB limit). Without a local profile, nothing is saved on refresh. Real cloud accounts with proper server-side password security are planned for V2.
+- **No automatic PDF reading:** Uploaded PDFs/images are stored purely for safekeeping inside your browser. Lab values are **entered manually** (with editable units and low/high ranges to match your own lab printout, plus the general source shown for each preset).
+- **Maya is a rule-based wellness guide (not a doctor, no cloud AI yet):** Built-in scripts run locally inside your browser to summarize your logged data and share general habit notes.
+- **Inline disclaimers everywhere:** Every timing card, lab note, and Maya reply states: *"General info, not medical advice. Confirm with your doctor."*
+- **Daily browser reminders:** Enable optional browser notifications for water, walk, supplements, and wind-down while the Heal Track tab is open. Phone push / WhatsApp reminders are planned for V2.
+- **Backup nudge:** Prompts you to export a `.json` backup regularly so browser-only data isn't lost if history is cleared.
 
-## Sign In & Guest Mode
-- **Guest Mode (Not Signed In):** Freely explore Heal Track and try logging food, movement, sleep, supplements, or chatting with Dr. Das — **nothing is saved** when you refresh or close the page.
-- **Account Mode (Signed In):** Signed-in users land directly on **Today**. Click **Sign In** → **Create Account** to create a private local account (passwords are salted & SHA-256 hashed). All logs, reports, and chat history are saved separately inside this browser.
-- **Device-Only Preview (V1.5):** Accounts stay strictly on this browser/device (~5 MB limit, no cloud sync or forgot-password yet). In **V2**, we can connect Supabase for real cloud sync and a live AI backend for Dr. Das.
+## How to Open Locally
+1. Open `C:\Users\krishna sai\.gemini\antigravity\scratch\heal-track`
+2. Double-click **`index.html`** (uses hash links `#/today`, `#/records`, `#/chat` when opened as a local file; uses real URLs `/today`, `/records`, `/chat` when hosted on Vercel).
 
-## Privacy & Medical Notice
-- Everything in V1.5 is stored **strictly inside your browser on your own device**. Nothing is uploaded to any Heal Track server.
-- **Dr. Das is an AI Wellness Guide (Not a doctor)** — it gives everyday habit & timing guidance only, not medical diagnosis, prescriptions, or emergency care. For emergencies, call local emergency services immediately (112 / 108 in India, 911 in US/Canada, 999 in UK).
+## Hosting on GitHub + Vercel
+Upload all 5 app files (`index.html`, `styles.css`, `app.js`, `vercel.json`, `README.md`) into your `heal-track` GitHub repo. Vercel will automatically serve `/`, `/today`, `/records`, and `/chat` with zero 404 errors.
+
+## Safety Notice
+Heal Track is a personal habit organizer — not a medical device, clinic, or emergency service. For emergencies, call local emergency services immediately (**112 / 108** in India, **911** in US/Canada, **999** in UK) or go to the nearest hospital.

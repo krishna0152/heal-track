@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Heal Track — Your Personal Health Manager &amp; Dr. Das (AI Wellness Guide)</title>
-  <meta name="description" content="Track food, movement, sleep, and supplements alongside your medical records — with everyday guidance from Dr. Das, your AI Wellness Guide (Not a doctor)." />
+  <title>Heal Track — Personal Health Tracker &amp; Maya, Your Rule-Based Wellness Guide</title>
+  <meta name="description" content="Track food, movement, sleep, and supplements alongside manually entered lab values — with Maya, your rule-based wellness guide (not a doctor). General info only, saved locally on your device." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -14,7 +14,7 @@
   <!-- Sticky Top Navigation -->
   <header class="site-header" id="siteHeader">
     <div class="container nav-inner">
-      <a href="#home" class="brand" data-nav="home" aria-label="Heal Track Home">
+      <a href="/" class="brand" data-nav="home" aria-label="Heal Track Home">
         <span class="brand-mark" aria-hidden="true">
           <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
             <rect width="32" height="32" rx="10" fill="#1463FF"/>
@@ -26,28 +26,28 @@
       </a>
 
       <nav class="nav-links" aria-label="Primary Navigation">
-        <button class="nav-link active" data-nav="home" type="button">Home</button>
-        <button class="nav-link" data-nav="today" type="button">Today</button>
-        <button class="nav-link" data-nav="records" type="button">Records</button>
+        <a href="/" class="nav-link active" data-nav="home">Home</a>
+        <a href="/today" class="nav-link" data-nav="today">Today</a>
+        <a href="/records" class="nav-link" data-nav="records">Records</a>
       </nav>
 
-      <button class="btn-drdas-nav" id="drDasNavBtn" data-nav="drdas" type="button" aria-label="Open Dr. Das AI Wellness Guide (Not a doctor)">
-        <span class="drdas-nav-dot-wrap">
-          <span class="drdas-nav-avatar">D</span>
-          <span class="drdas-live-dot" aria-hidden="true"></span>
+      <a href="/chat" class="btn-maya-nav" id="mayaNavBtn" data-nav="chat" aria-label="Open Maya, your rule-based wellness guide (not a doctor)">
+        <span class="maya-nav-dot-wrap">
+          <span class="maya-nav-avatar">M</span>
+          <span class="maya-live-dot" aria-hidden="true"></span>
         </span>
-        <span class="drdas-nav-copy">
-          <strong>Dr. Das</strong>
-          <small>AI Wellness Guide</small>
+        <span class="maya-nav-copy">
+          <strong>Maya</strong>
+          <small>Wellness Guide</small>
         </span>
-      </button>
+      </a>
 
       <div class="nav-actions">
-        <button class="btn-auth-nav" id="authNavBtn" type="button">
-          <span id="authNavAvatar" class="auth-nav-avatar" hidden>U</span>
-          <span id="authNavLabel">Sign In</span>
+        <button class="btn-auth-nav" id="profileNavBtn" type="button">
+          <span id="profileNavAvatar" class="auth-nav-avatar" hidden>U</span>
+          <span id="profileNavLabel">Create Local Profile</span>
         </button>
-        <button class="icon-btn" id="openSettingsBtn" type="button" title="Profile, Goals &amp; Backup" aria-label="Profile, Goals and Backup">
+        <button class="icon-btn" id="openSettingsBtn" type="button" title="Profile, Reminders &amp; Backup" aria-label="Profile, Reminders and Backup">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"></circle>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09c-.658.003-1.25.396-1.51 1z"></path>
@@ -57,28 +57,42 @@
     </div>
   </header>
 
-  <!-- Guest Mode Banner (shown when NOT logged in) -->
-  <div class="guest-banner" id="guestBanner" hidden>
+  <!-- One Consistent Storage Banner (shown when NO local profile is active) -->
+  <div class="guest-banner" id="unsavedBanner" hidden>
     <div class="container sample-banner-inner">
       <div class="sample-banner-text">
         <span class="dot-amber"></span>
-        <span id="guestBannerText"><strong>Guest mode (Device-Only Preview V1):</strong> Your entries are <strong>not saved</strong>. Sign in to save your progress inside this browser.</span>
+        <span id="unsavedBannerText"><strong>Unsaved preview:</strong> Entries stay only until you refresh. Create a <strong>local-only profile (no password)</strong> to save in this browser.</span>
       </div>
       <div class="sample-banner-actions">
-        <button class="btn btn-primary btn-xs" id="bannerSignInBtn" type="button">Sign In / Create Account</button>
+        <button class="btn btn-primary btn-xs" id="bannerProfileBtn" type="button">Create Local Profile</button>
       </div>
     </div>
   </div>
 
-  <!-- Sample Data Notice Banner (dismissible / shown only when signed in with sample data) -->
+  <!-- Backup Nudge Banner (shown when local profile has saved data & no recent backup) -->
+  <div class="backup-nudge-banner" id="backupNudgeBanner" hidden>
+    <div class="container sample-banner-inner">
+      <div class="sample-banner-text">
+        <span class="dot-emerald"></span>
+        <span id="backupNudgeText"><strong>Saved on this device only:</strong> Browser storage can be cleared. Export a quick backup copy to keep your logs safe.</span>
+      </div>
+      <div class="sample-banner-actions">
+        <button class="btn btn-outline btn-xs" id="nudgeExportBtn" type="button">Export Backup</button>
+        <button class="banner-close" id="dismissBackupNudgeBtn" type="button" aria-label="Remind me later">&times;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Example Data Notice Banner (ONLY shown if user explicitly opted into example data) -->
   <div class="sample-banner" id="sampleBanner" hidden>
     <div class="container sample-banner-inner">
       <div class="sample-banner-text">
         <span class="dot-amber"></span>
-        <span>You're exploring <strong>sample starter data</strong> inside your account so you can see how Heal Track customizes timings &amp; Dr. Das replies.</span>
+        <span>You loaded <strong>optional example data</strong> to explore Heal Track. Clear it anytime to start fresh.</span>
       </div>
       <div class="sample-banner-actions">
-        <button class="banner-link" id="clearSampleBtn" type="button">Start fresh with my data</button>
+        <button class="banner-link" id="clearSampleBtn" type="button">Clear example data</button>
         <button class="banner-close" id="dismissBannerBtn" type="button" aria-label="Dismiss banner">&times;</button>
       </div>
     </div>
@@ -86,24 +100,28 @@
 
   <main>
     <!-- =========================================================
-         VIEW 1: HOME (Complete Landing Experience + Live Preview)
+         VIEW 1: HOME (Honest, Zero Fake Numbers, Clear First Step)
     ========================================================== -->
     <section class="view active" id="view-home" aria-label="Home">
       <!-- Hero Section -->
       <div class="hero-section">
         <div class="container hero-grid">
           <div class="hero-copy">
-            <span class="eyebrow">PERSONAL HEALTH MANAGER &bull; DEVICE-ONLY PREVIEW (V1)</span>
-            <h1 class="hero-title">Your health, finally in <span class="text-blue">one calm place.</span></h1>
+            <span class="eyebrow">DEVICE-ONLY PREVIEW (V1) &bull; NO CLOUD ACCOUNTS</span>
+            <h1 class="hero-title">Your health habits, in <span class="text-blue">one calm place.</span></h1>
             <p class="hero-subtitle">
-              Track your food, movement, sleep, and supplements alongside your medical reports — with friendly, everyday guidance from <strong>Dr. Das</strong>, your AI Wellness Guide <em>(not a doctor)</em>.
+              Track food, movement, sleep, and supplements alongside <strong>manually entered</strong> lab values — with <strong>Maya</strong>, your rule-based wellness guide <em>(not a doctor, no cloud AI yet)</em>.
             </p>
-            <div class="hero-buttons">
-              <button class="btn btn-primary" type="button" data-nav="today">Open Today's Plan</button>
-              <button class="btn btn-outline" type="button" data-nav="drdas">Talk to Dr. Das</button>
+            <div class="onboarding-card">
+              <p class="onboarding-kicker">START IN 10 SECONDS</p>
+              <p class="onboarding-text">Pick one simple first step — no sign-up required to try:</p>
+              <div class="hero-buttons">
+                <button class="btn btn-primary" id="heroLogWaterBtn" type="button">Log Today's Water (+1)</button>
+                <button class="btn btn-outline" type="button" data-nav="records">Add One Lab Value</button>
+              </div>
             </div>
             <p class="hero-meta">
-              <span class="status-dot"></span> Device-Only Preview (V1) &bull; Private in this browser &bull; No server uploads
+              <span class="status-dot"></span> Saved on this device only (when you create a local profile) &bull; General info, not medical advice
             </p>
           </div>
 
@@ -112,67 +130,68 @@
               <div class="stage-ring stage-ring-1"></div>
               <div class="stage-ring stage-ring-2"></div>
 
-              <!-- Live interactive mini dashboard card -->
+              <!-- Honest Live Snapshot Card (EMPTY by default — zero fake numbers!) -->
               <div class="phone-preview-card">
                 <div class="preview-top">
                   <div>
-                    <p class="preview-greeting" id="heroGreeting">Good afternoon</p>
+                    <p class="preview-greeting" id="heroGreeting">Welcome</p>
                     <h2 class="preview-date" id="heroDate">Today's Snapshot</h2>
                   </div>
                   <div class="mini-ring-wrap">
                     <svg width="54" height="54" viewBox="0 0 54 54">
                       <circle cx="27" cy="27" r="22" fill="none" stroke="#E2E8F0" stroke-width="5"></circle>
-                      <circle id="heroProgressCircle" cx="27" cy="27" r="22" fill="none" stroke="#10B981" stroke-width="5" stroke-linecap="round" stroke-dasharray="138.2" stroke-dashoffset="42" transform="rotate(-90 27 27)"></circle>
+                      <circle id="heroProgressCircle" cx="27" cy="27" r="22" fill="none" stroke="#10B981" stroke-width="5" stroke-linecap="round" stroke-dasharray="138.2" stroke-dashoffset="138.2" transform="rotate(-90 27 27)"></circle>
                     </svg>
-                    <span class="mini-ring-label" id="heroScoreText">70%</span>
+                    <span class="mini-ring-label" id="heroScoreText">&mdash;</span>
                   </div>
                 </div>
 
                 <div class="preview-pillars" id="heroPreviewPillars"></div>
 
                 <div class="preview-coach-tip">
-                  <div class="coach-avatar-xs">D</div>
+                  <div class="coach-avatar-xs">M</div>
                   <div>
-                    <span class="tip-label">Dr. Das &bull; AI Wellness Guide</span>
-                    <p id="heroCoachTip">Loading your next calm step...</p>
+                    <span class="tip-label">Maya &bull; Rule-based wellness guide</span>
+                    <p id="heroCoachTip">Log your first meal, water glass, or lab value to get a gentle next step.</p>
+                    <span class="inline-disclaimer-dark">General info, not medical advice. Confirm with your doctor.</span>
                   </div>
                 </div>
               </div>
 
-              <!-- Floating status badges -->
+              <!-- Floating status badges (updated live from real data only) -->
               <button class="float-chip float-chip-tl" type="button" data-nav="records">
                 <span class="chip-icon chip-icon-blue">Rx</span>
-                <span id="heroFloatLab">2 lab flags active</span>
+                <span id="heroFloatLab">No lab values yet</span>
               </button>
               <button class="float-chip float-chip-br" type="button" data-nav="today">
                 <span class="chip-icon chip-icon-emerald">&#10003;</span>
-                <span id="heroFloatRoutine">Custom timings ready</span>
+                <span id="heroFloatRoutine">Start with 1 step</span>
               </button>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Trust Strip -->
+      <!-- Trust Strip (Honest, Consistent Story) -->
       <div class="trust-strip">
         <div class="container trust-grid">
           <div class="trust-item">
             <span class="trust-icon">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1463FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
             </span>
-            <span>Device-Only Preview (V1) — stays in your browser</span>
+            <span>Device-only storage — zero server uploads</span>
           </div>
           <div class="trust-item">
             <span class="trust-icon">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1463FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
             </span>
-            <span>Built for everyday people, not clinics</span>
+            <span>No guilt, no ads, built for everyday people</span>
           </div>
           <div class="trust-item">
             <span class="trust-icon">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1463FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
             </span>
-            <span>Tailored to your actual lab reports</span>
+            <span>Enter lab values manually to plan habits</span>
           </div>
         </div>
       </div>
@@ -181,25 +200,25 @@
       <section class="section section-white">
         <div class="container">
           <div class="section-head center">
-            <span class="eyebrow">THE PROBLEM</span>
-            <h2>More health advice than ever. <span class="text-emerald">Less idea what fits your body.</span></h2>
-            <p class="section-sub">Most people don't need another complicated app. You just need your everyday habits and reports talking to each other.</p>
+            <span class="eyebrow">WHY WE BUILT THIS</span>
+            <h2>More health advice than ever. <span class="text-emerald">Harder to keep simple habits together.</span></h2>
+            <p class="section-sub">Heal Track puts your daily logs, stored report files, and manually entered lab numbers in one calm browser workspace.</p>
           </div>
           <div class="three-col-grid">
             <div class="clean-card">
               <div class="icon-badge icon-badge-slate">01</div>
-              <h3>Scattered PDFs &amp; reports</h3>
-              <p>Lab results live in emails, WhatsApp, and paper folders — hard to read and forgotten two days later.</p>
+              <h3>Scattered PDFs &amp; numbers</h3>
+              <p>Lab reports sit across emails and chat threads. Keep copies together in Records and type in the key values you want to track.</p>
             </div>
             <div class="clean-card">
               <div class="icon-badge icon-badge-slate">02</div>
-              <h3>Guessing supplement timings</h3>
-              <p>Which vitamin goes with breakfast? Which one clashes with coffee? Generic charts don't know your reports.</p>
+              <h3>Hard-to-remember timings</h3>
+              <p>General habit notes help you remember meal pairings and spacing — always double-check doses and schedules with your doctor.</p>
             </div>
             <div class="clean-card">
               <div class="icon-badge icon-badge-slate">03</div>
               <h3>All-or-nothing plans</h3>
-              <p>Strict diets and intense routines fall apart by Thursday. Real life needs gentle, flexible daily steps.</p>
+              <p>Strict routines fall apart quickly. Simple 1-tap logging and gentle browser reminders help you show up calmly.</p>
             </div>
           </div>
         </div>
@@ -211,39 +230,39 @@
           <div class="section-head center">
             <span class="eyebrow">YOUR 4 DAILY PILLARS</span>
             <h2>Everything you track, in <span class="text-blue">four simple cards.</span></h2>
-            <p class="section-sub">Click any pillar below to log today's entry in under 15 seconds.</p>
+            <p class="section-sub">Click any card to log today's entry in seconds.</p>
           </div>
           <div class="pillars-grid" id="homePillarsGrid"></div>
         </div>
       </section>
 
-      <!-- Medical Records -> Clear Routine (White Split) -->
+      <!-- Manual Lab Values -> Habit Suggestions (Honest Framing + Inline Disclaimer) -->
       <section class="section section-white">
         <div class="container split-grid">
           <div class="split-copy">
-            <span class="eyebrow">FROM REPORTS TO ROUTINE</span>
-            <h2>From lab confusion to <span class="text-blue">clear daily timings.</span></h2>
-            <p class="section-sub left">Upload a medical report or add your key numbers once. Heal Track instantly flags what needs care and reshapes your daily meal, walk, sleep, and supplement schedule.</p>
+            <span class="eyebrow">MANUAL LAB ENTRY &rarr; HABIT NOTES</span>
+            <h2>Enter your lab values manually. <span class="text-blue">See plain-English habit notes.</span></h2>
+            <p class="section-sub left">Heal Track does <strong>not</strong> auto-scan or read PDF files yet. You can store a file for safekeeping and type in key numbers yourself (with your lab's own units and reference ranges).</p>
             <div class="step-list">
               <div class="step-row active">
                 <span class="step-num">1</span>
                 <div>
-                  <strong>Save your report or lab values</strong>
-                  <p>Attach PDFs/photos and record values like Vitamin D, B12, Iron, HbA1c, or TSH.</p>
+                  <strong>Store files &amp; type in numbers</strong>
+                  <p>Keep report PDFs/photos for reference and manually enter values like Vitamin D, B12, Iron, HbA1c, or TSH.</p>
                 </div>
               </div>
               <div class="step-row">
                 <span class="step-num">2</span>
                 <div>
-                  <strong>Get plain-English flags</strong>
-                  <p>No scary jargon — see clearly what is Optimal, Low, Watch, or High.</p>
+                  <strong>Use your lab's range (or general guides)</strong>
+                  <p>Each preset lists its source as a general guide — and you can edit units and low/high limits to match your report.</p>
                 </div>
               </div>
               <div class="step-row">
                 <span class="step-num">3</span>
                 <div>
-                  <strong>Follow custom timings today</strong>
-                  <p>Every meal focus, supplement time, and spacing rule updates automatically in Today.</p>
+                  <strong>Review general timing ideas in Today</strong>
+                  <p>See simple habit reminders (with disclaimers) to discuss with your doctor — never prescriptions.</p>
                 </div>
               </div>
             </div>
@@ -253,132 +272,128 @@
           <div class="split-visual">
             <div class="report-bridge-card">
               <div class="bridge-paper">
-                <div class="bridge-pill">BEFORE: Raw Lab PDF</div>
-                <div class="bridge-line"><span>25-OH Vitamin D</span><span class="mono-dim">18 ng/mL (ref 30–100)</span></div>
-                <div class="bridge-line"><span>Vitamin B12</span><span class="mono-dim">235 pg/mL (ref 300–900)</span></div>
-                <div class="bridge-line"><span>Ferritin (Iron)</span><span class="mono-dim">32 ng/mL</span></div>
+                <div class="bridge-pill">EXAMPLE INPUT (ENTERED MANUALLY)</div>
+                <div class="bridge-line"><span>25-OH Vitamin D</span><span class="mono-dim">18 ng/mL (example value)</span></div>
+                <div class="bridge-line"><span>Vitamin B12</span><span class="mono-dim">235 pg/mL (example value)</span></div>
               </div>
-              <div class="bridge-arrow">&#8595; Heal Track translates automatically</div>
+              <div class="bridge-arrow">&#8595; Example general habit notes (not medical orders)</div>
               <div class="bridge-clarity">
-                <div class="bridge-pill bridge-pill-green">AFTER: Your Morning Plan</div>
+                <div class="bridge-pill bridge-pill-green">EXAMPLE NOTE FOR DISCUSSION</div>
                 <div class="clarity-item">
-                  <span class="clarity-time">8:15 AM</span>
-                  <span>Take <strong>Vitamin D3</strong> with eggs, ghee, or nuts for better absorption.</span>
+                  <span class="clarity-time">Morning</span>
+                  <span>If your doctor prescribed <strong>Vitamin D3</strong>, ask whether taking it with a meal containing healthy fat fits your plan.</span>
                 </div>
                 <div class="clarity-item">
-                  <span class="clarity-time">9:00 AM</span>
-                  <span>Take <strong>B12</strong> after breakfast; aim for a 15-min morning sunlight walk.</span>
+                  <span class="clarity-time">Daylight</span>
+                  <span>A 10–15 min morning walk is a common everyday habit to discuss alongside B12 &amp; Vitamin D goals.</span>
                 </div>
+                <p class="inline-disclaimer-box">Example only — general info, not medical advice. Confirm doses and timings with your doctor.</p>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Dark Highlight Band 1: Live Report Analytics -->
+      <!-- Dark Highlight Band 1: Live Progress Overview (Empty until logged!) -->
       <section class="section section-dark">
         <div class="container split-grid dark-split">
           <div>
-            <span class="eyebrow eyebrow-dark">CLEAR ANSWERS</span>
-            <h2 class="text-white">Turn medical reports into <span class="text-cyan">clear daily actions.</span></h2>
-            <p class="dark-sub">See your real-time Heal Track status pulled directly from your saved lab markers and weekly consistency.</p>
+            <span class="eyebrow eyebrow-dark">LIVE LOCAL OVERVIEW</span>
+            <h2 class="text-white">Your real numbers only — <span class="text-cyan">never fake scores.</span></h2>
+            <p class="dark-sub">Before you log anything, your dashboard stays honestly blank. Every ring, bar, and note updates only from entries you add.</p>
             <div class="dark-mini-features">
               <div class="dark-feature-item">
-                <strong>Smart spacing &amp; food pairings</strong>
-                <p>Helps separate iron from tea/coffee and pair fat-soluble vitamins with balanced meals.</p>
+                <strong>Gentle daily browser reminders</strong>
+                <p>Opt in to simple reminders for water, walks, supplements, and wind-down while your Heal Track tab is open.</p>
               </div>
               <div class="dark-feature-item">
-                <strong>Always kept under your control</strong>
-                <p>Export a backup JSON file anytime or permanently delete all your data with one click.</p>
+                <strong>Back up &amp; delete anytime</strong>
+                <p>Export a single JSON backup copy or permanently wipe your local profile and saved logs in one click.</p>
               </div>
             </div>
           </div>
 
           <div class="dark-bento" id="homeDarkBento">
             <div class="bento-card bento-gauge">
-              <span class="bento-label">Today's Harmony</span>
+              <span class="bento-label">Today's Progress</span>
               <div class="dark-gauge-wrap">
                 <svg width="110" height="110" viewBox="0 0 110 110">
                   <circle cx="55" cy="55" r="46" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="9"></circle>
-                  <circle id="darkGaugeArc" cx="55" cy="55" r="46" fill="none" stroke="#10B981" stroke-width="9" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="80" transform="rotate(-90 55 55)"></circle>
+                  <circle id="darkGaugeArc" cx="55" cy="55" r="46" fill="none" stroke="#10B981" stroke-width="9" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="289" transform="rotate(-90 55 55)"></circle>
                 </svg>
-                <div class="dark-gauge-val" id="darkGaugeVal">72</div>
+                <div class="dark-gauge-val" id="darkGaugeVal">&mdash;</div>
               </div>
-              <span class="bento-foot" id="darkGaugeFoot">4-pillar score</span>
+              <span class="bento-foot" id="darkGaugeFoot">Log today to start</span>
             </div>
 
             <div class="bento-card bento-bars">
-              <span class="bento-label">7-Day Consistency</span>
+              <span class="bento-label">7-Day Activity</span>
               <div class="mini-bars-chart" id="homeMiniBars"></div>
-              <span class="bento-foot">Daily logs &amp; routine checks</span>
+              <span class="bento-foot" id="homeMiniBarsFoot">No days logged yet</span>
             </div>
 
             <div class="bento-card bento-wide">
-              <span class="bento-label">Active Report Customizations</span>
+              <span class="bento-label">Lab Values You Entered</span>
               <div id="homeActiveFlags" class="dark-flags-list"></div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Dark Highlight Band 2: Meet Dr. Das Showcase -->
-      <section class="section section-dark section-drdas-promo">
+      <!-- Dark Highlight Band 2: Meet Maya (Honest Rule-Based Wellness Guide) -->
+      <section class="section section-dark section-maya-promo">
         <div class="container">
           <div class="section-head center">
-            <span class="eyebrow eyebrow-dark">AI WELLNESS GUIDE (NOT A DOCTOR)</span>
-            <h2 class="text-white"><span class="text-blue-light">Talk to Dr. Das</span> about your routine, <span class="text-emerald-light">the way you already message.</span></h2>
-            <p class="dark-sub center-sub">Dr. Das is an AI Wellness Guide (not a doctor). Friendly everyday coaching that reads your Heal Track meals, steps, sleep, supplements, and lab flags before answering.</p>
+            <span class="eyebrow eyebrow-dark">RULE-BASED WELLNESS GUIDE (NOT A DOCTOR)</span>
+            <h2 class="text-white"><span class="text-blue-light">Chat with Maya</span> about your logs, <span class="text-emerald-light">in plain English.</span></h2>
+            <p class="dark-sub center-sub">Honest note: in V1, <strong>Maya is a rule-based wellness guide</strong> (built-in scripts running in your browser — no external AI server yet). It checks your logs and manually entered lab values to give general habit tips.</p>
           </div>
 
-          <div class="drdas-showcase">
+          <div class="maya-showcase">
             <div class="showcase-col">
-              <p class="showcase-col-title">LIVE CONTEXT READ BY DR. DAS</p>
+              <p class="showcase-col-title">YOUR CURRENT LOCAL DATA</p>
               <div class="context-mini-card">
                 <span class="ctx-dot" style="background:#EA580C"></span>
-                <div><strong>Food &amp; Water</strong><span id="promoCtxFood">Loading...</span></div>
+                <div><strong>Food &amp; Water</strong><span id="promoCtxFood">No meals logged yet</span></div>
               </div>
               <div class="context-mini-card">
                 <span class="ctx-dot" style="background:#1463FF"></span>
-                <div><strong>Movement</strong><span id="promoCtxMove">Loading...</span></div>
+                <div><strong>Movement</strong><span id="promoCtxMove">No activity logged yet</span></div>
               </div>
               <div class="context-mini-card">
                 <span class="ctx-dot" style="background:#6366F1"></span>
-                <div><strong>Sleep</strong><span id="promoCtxSleep">Loading...</span></div>
+                <div><strong>Sleep</strong><span id="promoCtxSleep">Not logged yet</span></div>
               </div>
               <div class="context-mini-card">
                 <span class="ctx-dot" style="background:#10B981"></span>
-                <div><strong>Reports &amp; Supplements</strong><span id="promoCtxLabs">Loading...</span></div>
+                <div><strong>Lab Values &amp; Supplements</strong><span id="promoCtxLabs">None entered yet</span></div>
               </div>
             </div>
 
             <div class="phone-chat-frame">
               <div class="phone-chat-header">
-                <div class="coach-avatar-sm">D</div>
+                <div class="coach-avatar-sm">M</div>
                 <div>
-                  <strong>Dr. Das</strong>
-                  <span>AI Wellness Guide (Not a doctor)</span>
+                  <strong>Maya</strong>
+                  <span>Rule-based wellness guide (Not a doctor)</span>
                 </div>
               </div>
               <div class="phone-chat-body">
-                <div class="wa-bubble wa-user">Hey Dr. Das, why am I feeling sluggish around 3 PM?</div>
-                <div class="wa-bubble wa-bot">Good catch checking in! Looking at your logs, sleep was a bit short last night and water is still low. Try a glass of water + a 10-min walk before coffee — it usually resets energy smoothly. Want me to check your Vitamin D &amp; B12 timings too?</div>
-                <div class="wa-bubble wa-user">Yes please! When should I take them?</div>
-                <div class="wa-bubble wa-bot">Keep Vitamin D3 with your main breakfast or lunch that has healthy fats. Pair it with 10 min of morning daylight when you can!</div>
+                <div class="wa-bubble wa-bot">Hi! I'm Maya, your rule-based wellness guide. I don't use cloud AI or give medical diagnoses — I simply read your Heal Track logs in this browser to summarize your day and share general habit tips.<span class="bubble-disclaimer">Example preview &bull; General info, not medical advice. Confirm with your doctor.</span></div>
               </div>
               <div class="phone-chat-footer">
-                <button class="btn btn-primary btn-sm full-width" type="button" data-nav="drdas">Open Chat with Dr. Das</button>
+                <button class="btn btn-primary btn-sm full-width" type="button" data-nav="chat">Open Chat with Maya</button>
               </div>
             </div>
 
             <div class="showcase-col">
-              <p class="showcase-col-title">TRY ASKING RIGHT NOW</p>
+              <p class="showcase-col-title">TRY ASKING MAYA</p>
               <div class="chip-stack">
-                <button class="topic-chip" type="button" data-ask="Review my latest lab reports">Review my latest lab reports</button>
-                <button class="topic-chip" type="button" data-ask="When should I take my supplements today?">When to take my supplements?</button>
-                <button class="topic-chip" type="button" data-ask="What should I eat based on my reports?">What should I eat today?</button>
-                <button class="topic-chip" type="button" data-ask="I feel low energy right now">I feel low energy right now</button>
-                <button class="topic-chip" type="button" data-ask="Help me wind down for better sleep tonight">Better sleep tonight</button>
-                <button class="topic-chip" type="button" data-ask="Check my supplement timing conflicts">Check timing conflicts</button>
+                <button class="topic-chip" type="button" data-ask="How am I doing today?">How am I doing today?</button>
+                <button class="topic-chip" type="button" data-ask="Summarize the lab values I entered">Summarize my lab values</button>
+                <button class="topic-chip" type="button" data-ask="Check my supplement timing notes">Check supplement spacing</button>
+                <button class="topic-chip" type="button" data-ask="Give me a quick 15-minute movement idea">Quick movement idea</button>
+                <button class="topic-chip" type="button" data-ask="Tips for winding down tonight">Wind-down sleep tips</button>
               </div>
             </div>
           </div>
@@ -390,121 +405,61 @@
         <div class="container">
           <div class="manifesto-card">
             <span class="eyebrow eyebrow-mint">OUR PHILOSOPHY</span>
-            <h2>No scary goals. No six-week bootcamps. <span class="text-emerald-light">Just a little healthier, every day.</span></h2>
-            <p>Heal Track isn't about perfection. Missed a walk? Ate late? Forgot a vitamin? Tomorrow is always a calm reset — Dr. Das adjusts your next small step with zero guilt.</p>
-            <button class="btn btn-ghost-light" type="button" data-nav="today">See Today's Gentle Plan</button>
+            <h2>No scary goals. No fake promises. <span class="text-emerald-light">Just honest, steady habits.</span></h2>
+            <p>Missed a walk? Ate late? Forgot to log? Tomorrow is always a calm reset — no guilt, no streaks pressure unless you want to check them.</p>
+            <button class="btn btn-ghost-light" type="button" data-nav="today">Open Today's Tracker</button>
           </div>
         </div>
       </section>
 
-      <!-- Comparison Table -->
+      <!-- Minimal Hairline FAQ -->
       <section class="section section-soft">
-        <div class="container">
-          <div class="section-head center">
-            <span class="eyebrow">WHY HEAL TRACK</span>
-            <h2>Every option solves one piece. <span class="text-blue">Heal Track brings them together.</span></h2>
-          </div>
-          <div class="table-wrap">
-            <table class="compare-table">
-              <thead>
-                <tr>
-                  <th>What Everyday People Need</th>
-                  <th>Random Apps</th>
-                  <th>PDF Folders</th>
-                  <th>Generic Chatbots</th>
-                  <th class="col-highlight">Heal Track</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>Track food, movement, sleep &amp; supplements</td>
-                  <td><span class="muted-dash">Partial</span></td>
-                  <td><span class="muted-dash">&mdash;</span></td>
-                  <td><span class="muted-dash">&mdash;</span></td>
-                  <td class="col-highlight"><span class="check-blue">&#10003;</span></td>
-                </tr>
-                <tr>
-                  <td>Store medical reports &amp; lab markers</td>
-                  <td><span class="muted-dash">&mdash;</span></td>
-                  <td><span class="check-muted">&#10003;</span></td>
-                  <td><span class="muted-dash">Temporary</span></td>
-                  <td class="col-highlight"><span class="check-blue">&#10003;</span></td>
-                </tr>
-                <tr>
-                  <td>Customize supplement &amp; food timings from labs</td>
-                  <td><span class="muted-dash">&mdash;</span></td>
-                  <td><span class="muted-dash">&mdash;</span></td>
-                  <td><span class="muted-dash">Generic</span></td>
-                  <td class="col-highlight"><span class="check-blue">&#10003;</span></td>
-                </tr>
-                <tr>
-                  <td>Friendly guide (Dr. Das) reading your live logs</td>
-                  <td><span class="muted-dash">&mdash;</span></td>
-                  <td><span class="muted-dash">&mdash;</span></td>
-                  <td><span class="muted-dash">Re-explain daily</span></td>
-                  <td class="col-highlight"><span class="check-blue">&#10003;</span></td>
-                </tr>
-                <tr>
-                  <td>Calm, private, zero-overwhelm interface</td>
-                  <td><span class="muted-dash">Noisy</span></td>
-                  <td><span class="muted-dash">Messy</span></td>
-                  <td><span class="muted-dash">Text wall</span></td>
-                  <td class="col-highlight"><span class="check-blue">&#10003;</span></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- Minimal Hairline FAQ (Halo Lab style) -->
-      <section class="section section-white">
         <div class="container faq-container">
           <h2 class="faq-heading">FAQ</h2>
           <div class="faq-list" id="faqList">
             <div class="faq-item">
               <button class="faq-q" type="button" aria-expanded="false">
-                <span>Where are my medical reports and daily logs stored?</span>
+                <span>Where is my data saved? Do you have accounts or passwords?</span>
                 <span class="faq-plus">+</span>
               </button>
               <div class="faq-a">
-                <p>This is a <strong>Device-Only Preview (V1)</strong>. If you browse as a guest without logging in, nothing is saved. When you create an account and sign in, your data stays privately inside this browser under your account — never uploaded to any server. You can export a backup or permanently delete everything anytime.</p>
+                <p>No passwords and no cloud servers in V1. Without a local profile, nothing is saved when you refresh. When you create a <strong>local-only profile</strong> (just your first name), your logs save strictly inside this browser on this device. Export a backup copy anytime from Settings so you don't lose your data.</p>
               </div>
             </div>
             <div class="faq-item">
               <button class="faq-q" type="button" aria-expanded="false">
-                <span>Is Dr. Das a real medical doctor?</span>
+                <span>Is Maya a real doctor or cloud AI?</span>
                 <span class="faq-plus">+</span>
               </button>
               <div class="faq-a">
-                <p>No — Dr. Das is an <strong>AI Wellness Guide (Not a doctor)</strong>. It explains your daily logs, common lab patterns, and habit timings in plain language. Always confirm diagnoses, prescriptions, or dose changes with a licensed doctor, and call emergency services immediately for urgent symptoms.</p>
+                <p>Neither in V1. <strong>Maya is a rule-based wellness guide</strong> running locally in your browser using built-in logic (not a doctor and not connected to an external AI model). Every tip is general information only — always confirm medical decisions, doses, and diagnoses with a licensed doctor.</p>
               </div>
             </div>
             <div class="faq-item">
               <button class="faq-q" type="button" aria-expanded="false">
-                <span>How does uploading a report customize my daily routine?</span>
+                <span>Does Heal Track automatically scan or read uploaded PDFs?</span>
                 <span class="faq-plus">+</span>
               </button>
               <div class="faq-a">
-                <p>In the Records tab, you can attach your report file and enter key lab values (like Vitamin D, B12, Iron, HbA1c, TSH, Cholesterol, or Hemoglobin). Heal Track instantly updates your Today timeline with meal pairings, supplement timings, and spacing tips.</p>
+                <p>No — uploaded PDFs and images are stored purely for your safekeeping inside this browser. You enter key lab numbers manually inside Records (and can override the unit and low/high range to match your own lab printout).</p>
               </div>
             </div>
             <div class="faq-item">
               <button class="faq-q" type="button" aria-expanded="false">
-                <span>Do I have to log every single calorie or minute?</span>
+                <span>How do daily reminders work?</span>
                 <span class="faq-plus">+</span>
               </button>
               <div class="faq-a">
-                <p>Not at all. Quick 1-tap meal and walk buttons — or short notes like "Dal rice &amp; salad" or "20 min walk" — are enough to spot helpful patterns without making tracking feel like homework.</p>
+                <p>Open Settings (or the Reminders button on Today) to turn on browser notifications for water, walks, supplements, and wind-down. In V1, notifications trigger while this browser tab is open. Phone push and WhatsApp reminders are planned for V2.</p>
               </div>
             </div>
             <div class="faq-item">
               <button class="faq-q" type="button" aria-expanded="false">
-                <span>Can I share Heal Track with another device later?</span>
+                <span>Can I move my data to another device later?</span>
                 <span class="faq-plus">+</span>
               </button>
               <div class="faq-a">
-                <p>Yes! Open Settings &rarr; Export Backup to save a single .json file of all your logs, reports, and chat history, then import it on another laptop or browser.</p>
+                <p>Yes. Open Settings &rarr; Export JSON Backup to save a single .json file, then import it on another browser or device.</p>
               </div>
             </div>
           </div>
@@ -513,23 +468,27 @@
     </section>
 
     <!-- =========================================================
-         VIEW 2: TODAY (Decluttered Tracker + 1-Tap Quick Log)
+         VIEW 2: TODAY (Clean Tracker + 1-Tap Quick Log + Reminders)
     ========================================================== -->
     <section class="view" id="view-today" aria-label="Today's Tracker and Routine">
       <div class="app-band">
         <div class="container">
-          <!-- Top Bar with Date Picker, Profile Pill & Doctor Summary -->
+          <!-- Top Bar -->
           <div class="app-header-row">
             <div>
-              <span class="eyebrow">DAILY TRACKER &amp; CUSTOM ROUTINE</span>
-              <h1 class="app-title" id="todayGreeting">Today's Health Plan</h1>
-              <p class="app-subtitle">Small calm steps tailored to your saved medical reports.</p>
+              <span class="eyebrow">DAILY TRACKER &bull; DEVICE-ONLY PREVIEW (V1)</span>
+              <h1 class="app-title" id="todayGreeting">Today's Tracker</h1>
+              <p class="app-subtitle">General habit notes only — confirm doses and plans with your doctor.</p>
             </div>
             <div class="date-controls wrap-controls">
               <button class="btn-icon-outline" id="prevDayBtn" type="button" aria-label="Previous day">&larr;</button>
               <input type="date" id="activeDateInput" class="date-input" aria-label="Select date" />
               <button class="btn-icon-outline" id="nextDayBtn" type="button" aria-label="Next day">&rarr;</button>
               <button class="btn btn-outline btn-sm" id="jumpTodayBtn" type="button">Today</button>
+              <button class="btn btn-outline btn-sm btn-reminders-pill" id="openRemindersBtn" type="button" title="Daily browser reminders">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                <span id="remindersBtnLabel">Reminders</span>
+              </button>
               <button class="btn btn-outline btn-sm btn-profile-pill" id="todayProfileBtn" type="button" title="Edit Body &amp; Lifestyle Profile">
                 <span class="profile-dot" id="todayProfileDot" hidden></span>
                 <span id="todayProfileBtnLabel">Body Profile</span>
@@ -541,27 +500,38 @@
             </div>
           </div>
 
+          <!-- First-Step Onboarding Strip (shown only when user has logged zero items yet) -->
+          <div class="first-step-bar" id="todayFirstStepBar" hidden>
+            <div>
+              <strong>First step:</strong> Log one glass of water or add one lab value manually to start your plan.
+            </div>
+            <div class="btn-row wrap">
+              <button class="btn btn-primary btn-xs" id="firstStepWaterBtn" type="button">+1 Glass of Water</button>
+              <button class="btn btn-outline btn-xs" type="button" data-nav="records">Add a Lab Value</button>
+            </div>
+          </div>
+
           <!-- Summary Strip -->
           <div class="summary-cards-row">
             <div class="score-hero-card">
               <div class="score-ring-box">
                 <svg width="86" height="86" viewBox="0 0 86 86">
                   <circle cx="43" cy="43" r="36" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="8"></circle>
-                  <circle id="todayScoreArc" cx="43" cy="43" r="36" fill="none" stroke="#10B981" stroke-width="8" stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="90" transform="rotate(-90 43 43)"></circle>
+                  <circle id="todayScoreArc" cx="43" cy="43" r="36" fill="none" stroke="#10B981" stroke-width="8" stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="226.2" transform="rotate(-90 43 43)"></circle>
                 </svg>
-                <span class="score-ring-num" id="todayScoreNum">0%</span>
+                <span class="score-ring-num" id="todayScoreNum">&mdash;</span>
               </div>
               <div>
-                <p class="score-kicker">TODAY'S HARMONY</p>
-                <h2 id="todayScoreHeadline">Ready for a calm start</h2>
-                <p id="todayScoreSub" class="score-sub">Log meals, movement, sleep, and check off your tailored timings.</p>
+                <p class="score-kicker">TODAY'S CHECK-IN</p>
+                <h2 id="todayScoreHeadline">Ready when you are</h2>
+                <p id="todayScoreSub" class="score-sub">Log your first meal, water, walk, or sleep entry to start.</p>
               </div>
             </div>
 
             <div class="quick-stats-grid" id="todayQuickStats"></div>
           </div>
 
-          <!-- Main Two Column Workspace (Cleaner, Focused Above the Fold!) -->
+          <!-- Main Two Column Workspace -->
           <div class="today-workspace">
             <!-- Left: 4 Interactive Pillar Trackers -->
             <div class="trackers-panel">
@@ -596,7 +566,6 @@
                   </div>
                 </div>
 
-                <!-- 1-Tap Quick Meal Chips -->
                 <div class="quick-log-row">
                   <span class="quick-log-label">1-tap add:</span>
                   <div class="quick-chips-bar" id="foodQuickChips"></div>
@@ -631,7 +600,7 @@
                     <p class="pane-desc">Tap a quick preset or log any walk, stretch, or workout.</p>
                   </div>
                   <div class="water-widget">
-                    <span class="water-label">Steps: <strong id="stepsCountText">0</strong> / <span id="stepsGoalText">7000</span></span>
+                    <span class="water-label">Steps: <strong id="stepsCountText">0</strong> / <span id="stepsGoalText">7,000</span></span>
                     <div class="water-btns">
                       <button class="step-pill-btn" id="stepsMinusBtn" type="button">&minus;500</button>
                       <button class="step-pill-btn step-pill-plus" id="stepsPlusBtn" type="button">+1000</button>
@@ -639,7 +608,6 @@
                   </div>
                 </div>
 
-                <!-- 1-Tap Quick Movement Presets -->
                 <div class="quick-log-row">
                   <span class="quick-log-label">1-tap add:</span>
                   <div class="quick-chips-bar" id="moveQuickChips"></div>
@@ -665,7 +633,7 @@
                 <div class="pane-top">
                   <div>
                     <h3 class="pillar-title">Sleep &amp; Recovery</h3>
-                    <p class="pane-desc">Log last night's sleep so Dr. Das adjusts today's energy tips.</p>
+                    <p class="pane-desc">Log last night's sleep to spot energy patterns over time.</p>
                   </div>
                   <div class="sleep-summary-badge" id="sleepSummaryBadge">Not logged yet</div>
                 </div>
@@ -698,7 +666,7 @@
                 </form>
 
                 <div class="tip-box-cream" id="sleepCoachNote">
-                  <strong>Coach tip:</strong> Consistent sleep and wake times within 30 minutes help steady your morning energy better than sleeping in late.
+                  <strong>General note:</strong> Consistent sleep and wake times often support steadier daytime energy. <em>General info, not medical advice. Confirm with your doctor.</em>
                 </div>
               </div>
 
@@ -707,7 +675,7 @@
                 <div class="pane-top">
                   <div>
                     <h3 class="pillar-title">Supplements Checklist</h3>
-                    <p class="pane-desc">Tap to mark taken today. Timings adjust automatically if your labs flag a need.</p>
+                    <p class="pane-desc">Log only supplements you actually take or your doctor recommended.</p>
                   </div>
                 </div>
 
@@ -716,7 +684,7 @@
                 <form class="inline-log-form supp-add-form" id="suppForm">
                   <input type="text" id="suppName" placeholder="Add supplement (e.g., Magnesium Glycinate)" required />
                   <input type="text" id="suppDose" placeholder="Dose (e.g., 200 mg)" class="input-med" required />
-                  <select id="suppTiming" aria-label="Best timing">
+                  <select id="suppTiming" aria-label="Timing note">
                     <option value="With Breakfast">With Breakfast</option>
                     <option value="Empty Stomach">Empty Stomach (AM)</option>
                     <option value="With Lunch">With Lunch</option>
@@ -727,16 +695,16 @@
                 </form>
 
                 <div class="tip-box-mint" id="suppConflictTip">
-                  <strong>Timing check:</strong> No timing clashes detected today.
+                  <strong>General spacing check:</strong> No common spacing notes triggered. Always confirm supplement doses and interactions with your doctor or pharmacist.
                 </div>
               </div>
 
-              <!-- Collapsed Streaks & 7-Day Rhythm Accordion (Decluttered!) -->
+              <!-- Collapsed Streaks & 7-Day Rhythm Accordion -->
               <details class="trends-collapse" id="todayTrendsCollapse">
                 <summary class="trends-summary">
                   <div class="trends-summary-left">
                     <strong>7-Day Rhythm &amp; Goal Streaks</strong>
-                    <span class="trends-summary-pills" id="trendsSummaryText">Tap to expand your streaks &amp; weekly chart</span>
+                    <span class="trends-summary-pills" id="trendsSummaryText">No streaks yet — log a day to start</span>
                   </div>
                   <span class="trends-chevron" aria-hidden="true">&#9662;</span>
                 </summary>
@@ -745,7 +713,7 @@
                   <div class="weekly-card weekly-card-inner">
                     <div class="weekly-head">
                       <h3>Your 7-Day Rhythm</h3>
-                      <span class="muted-small">Based on logs &amp; routine checks</span>
+                      <span class="muted-small">Based strictly on days you log</span>
                     </div>
                     <div class="weekly-bars" id="todayWeeklyBars"></div>
                   </div>
@@ -753,16 +721,17 @@
               </details>
             </div>
 
-            <!-- Right: Custom Routine Timeline (Driven by Medical Reports!) -->
+            <!-- Right: General Habit Notes Timeline -->
             <aside class="routine-panel">
               <div class="routine-header">
                 <div>
-                  <span class="eyebrow eyebrow-emerald">CUSTOMIZED TO YOUR REPORTS</span>
-                  <h3>Today's Routine &amp; Timings</h3>
+                  <span class="eyebrow eyebrow-emerald">GENERAL HABIT &amp; TIMING IDEAS</span>
+                  <h3>Today's Suggested Routine</h3>
                 </div>
-                <button class="link-blue" type="button" data-nav="records">Edit Reports</button>
+                <button class="link-blue" type="button" data-nav="records">Edit Lab Values</button>
               </div>
-              <p class="routine-intro" id="routineSourceSummary">Built from your saved medical markers and supplements.</p>
+              <p class="routine-intro" id="routineSourceSummary">Built from general habits and any lab values you entered manually.</p>
+              <p class="inline-disclaimer-box compact">General info, not medical advice. Confirm all timings and doses with your doctor.</p>
 
               <div class="timeline-list" id="routineTimeline"></div>
             </aside>
@@ -772,36 +741,36 @@
     </section>
 
     <!-- =========================================================
-         VIEW 3: RECORDS (Medical Vault + Smart Routine Customizer)
+         VIEW 3: RECORDS (Manual Lab Values + File Safekeeping)
     ========================================================== -->
     <section class="view" id="view-records" aria-label="Medical Records Vault">
       <div class="app-band">
         <div class="container">
           <div class="app-header-row">
             <div>
-              <span class="eyebrow">MEDICAL RECORDS VAULT &bull; DEVICE-ONLY PREVIEW (V1)</span>
-              <h1 class="app-title">Your Reports &amp; Lab Markers</h1>
-              <p class="app-subtitle">Store reports once — Heal Track turns them into plain-English guidance and updates your daily timings automatically.</p>
+              <span class="eyebrow">RECORDS VAULT &bull; MANUAL ENTRY (NO PDF SCANNING YET)</span>
+              <h1 class="app-title">Your Stored Files &amp; Lab Values</h1>
+              <p class="app-subtitle">Store PDFs/photos for reference and <strong>enter your lab values manually</strong> to track them with your lab's own units and ranges.</p>
             </div>
             <div class="btn-row wrap">
               <button class="btn btn-outline btn-sm btn-print-trigger" type="button" data-open-doctor-summary>
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
                 Print Doctor Summary
               </button>
-              <button class="btn btn-primary btn-sm" type="button" data-ask="Review my latest lab reports">Ask Dr. Das to Explain My Labs</button>
+              <button class="btn btn-primary btn-sm" type="button" data-ask="Summarize the lab values I entered">Ask Maya About My Values</button>
             </div>
           </div>
 
           <div class="records-top-grid">
-            <!-- Upload Report File Card -->
+            <!-- Store Report File Card (explicitly honest: NO PDF reading) -->
             <div class="panel-card">
-              <h3>Upload a Report File</h3>
-              <p class="pane-desc">Attach a PDF, image, or text report for safekeeping right in your browser (recommended under 2 MB per file).</p>
+              <h3>Store a Report File (For Reference Only)</h3>
+              <p class="pane-desc">Saves a copy inside this browser so you can find it later. <strong>Note:</strong> Heal Track does <em>not</em> scan or read PDFs/images automatically yet — enter key numbers manually on the right.</p>
               <label class="dropzone" for="reportFileInput">
                 <input type="file" id="reportFileInput" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv" hidden />
                 <div class="dropzone-icon">&#8593;</div>
-                <strong>Click to choose a report file</strong>
-                <span>PDF, JPG, PNG, TXT or CSV &bull; stays strictly on this device</span>
+                <strong>Click to store a report file</strong>
+                <span>PDF, JPG, PNG, TXT or CSV &bull; under 2 MB recommended &bull; device-only</span>
               </label>
               <form class="report-meta-form" id="reportMetaForm" hidden>
                 <div class="selected-file-pill" id="selectedFileLabel">No file selected</div>
@@ -811,22 +780,23 @@
                 </div>
                 <input type="text" id="reportNotesInput" placeholder="Optional note (lab name, doctor comment)" />
                 <div class="btn-row">
-                  <button class="btn btn-primary btn-sm" type="submit">Save to Vault</button>
+                  <button class="btn btn-primary btn-sm" type="submit">Store File Locally</button>
                   <button class="btn btn-outline btn-sm" type="button" id="cancelUploadBtn">Cancel</button>
                 </div>
               </form>
               <p class="upload-warning" id="uploadFeedback"></p>
             </div>
 
-            <!-- Add Lab Biomarker Card -->
+            <!-- Enter Lab Value Manually Card (Custom Units & Lab Range!) -->
             <div class="panel-card">
-              <h3>Add a Lab Value (Updates Your Routine)</h3>
-              <p class="pane-desc">Enter key numbers from your blood test so Heal Track immediately customizes food, supplements, and timings.</p>
+              <h3>Enter a Lab Value Manually</h3>
+              <p class="pane-desc">Pre-filled ranges are <strong>general guides only</strong>. Adjust the unit and low/high range to match your own lab report printout.</p>
               <form class="marker-form" id="markerForm">
                 <label class="field">
                   <span>Lab Marker</span>
                   <select id="markerPreset" required></select>
                 </label>
+                <div class="range-source-note" id="markerRangeSource"></div>
                 <label class="field" id="customMarkerWrap" hidden>
                   <span>Custom Name</span>
                   <input type="text" id="customMarkerName" placeholder="e.g., Magnesium" />
@@ -834,11 +804,21 @@
                 <div class="two-input-row">
                   <label class="field">
                     <span>Your Value</span>
-                    <input type="number" step="0.1" id="markerValue" placeholder="e.g., 19" required />
+                    <input type="number" step="0.01" id="markerValue" placeholder="e.g., 24" required />
                   </label>
                   <label class="field">
-                    <span>Unit</span>
-                    <input type="text" id="markerUnit" readonly />
+                    <span>Unit (editable to match lab)</span>
+                    <input type="text" id="markerUnit" placeholder="e.g., ng/mL" required />
+                  </label>
+                </div>
+                <div class="two-input-row">
+                  <label class="field">
+                    <span>Lab Low Range (optional)</span>
+                    <input type="number" step="0.01" id="markerRefLow" placeholder="General guide" />
+                  </label>
+                  <label class="field">
+                    <span>Lab High Range (optional)</span>
+                    <input type="number" step="0.01" id="markerRefHigh" placeholder="General guide" />
                   </label>
                 </div>
                 <label class="field">
@@ -846,38 +826,40 @@
                   <input type="date" id="markerDate" required />
                 </label>
                 <div class="btn-row">
-                  <button class="btn btn-primary btn-sm full-width" id="markerSubmitBtn" type="submit">Save Marker &amp; Update Today's Plan</button>
+                  <button class="btn btn-primary btn-sm full-width" id="markerSubmitBtn" type="submit">Save Value &amp; Update Habit Notes</button>
                   <button class="btn btn-outline btn-sm" id="markerCancelEditBtn" type="button" hidden>Cancel</button>
                 </div>
+                <p class="inline-disclaimer-box compact">General info, not medical advice. Always confirm lab results and target ranges with your doctor.</p>
               </form>
             </div>
           </div>
 
-          <!-- Active Lab Markers Dashboard -->
+          <!-- Saved Lab Markers Dashboard -->
           <div class="records-section">
             <div class="section-inline-head">
               <div>
-                <h2>Key Lab Markers &amp; Plain-English Meaning</h2>
-                <p class="pane-desc">Every flagged marker automatically creates a food, movement, or timing card inside your <strong>Today</strong> tab.</p>
+                <h2>Your Manually Entered Lab Values</h2>
+                <p class="pane-desc">Status badges compare your value against your entered lab range — or a general adult guide if left blank.</p>
               </div>
               <div class="status-legend">
-                <span class="badge-status status-optimal">Optimal</span>
-                <span class="badge-status status-watch">Watch</span>
-                <span class="badge-status status-low">Low</span>
-                <span class="badge-status status-high">High</span>
+                <span class="badge-status status-optimal">In Range</span>
+                <span class="badge-status status-watch">Borderline</span>
+                <span class="badge-status status-low">Below</span>
+                <span class="badge-status status-high">Above</span>
               </div>
             </div>
             <div class="markers-grid" id="markersGrid"></div>
           </div>
 
-          <!-- Customization Rules Active Preview -->
+          <!-- General Habit Notes Generated From Entered Values -->
           <div class="customization-dark-box">
             <div class="custom-dark-head">
               <div>
-                <span class="eyebrow eyebrow-dark">AUTOMATIC CUSTOMIZATION ENGINE</span>
-                <h2 class="text-white">How your reports shape your routine right now</h2>
+                <span class="eyebrow eyebrow-dark">GENERAL HABIT NOTES</span>
+                <h2 class="text-white">Notes linked to the values you entered</h2>
+                <p class="dark-inline-disclaimer">General info, not medical advice. Confirm all changes and supplements with your doctor.</p>
               </div>
-              <button class="btn btn-primary btn-sm" type="button" data-nav="today">View in Today's Plan</button>
+              <button class="btn btn-primary btn-sm" type="button" data-nav="today">View in Today</button>
             </div>
             <div class="custom-rules-grid" id="activeCustomRulesGrid"></div>
           </div>
@@ -886,8 +868,8 @@
           <div class="records-section">
             <div class="section-inline-head">
               <div>
-                <h2>Saved Report Files</h2>
-                <p class="pane-desc">Your uploaded PDFs, photos, and text notes stored securely on this device.</p>
+                <h2>Stored Report Files</h2>
+                <p class="pane-desc">Copies saved inside this browser only — not auto-scanned and never uploaded to any server.</p>
               </div>
             </div>
             <div class="docs-grid" id="docsVaultGrid"></div>
@@ -897,76 +879,75 @@
     </section>
 
     <!-- =========================================================
-         VIEW 4: DR. DAS (AI Wellness Guide — Not a doctor)
+         VIEW 4: MAYA (/chat — Rule-Based Wellness Guide, Not a doctor)
     ========================================================== -->
-    <section class="view view-drdas" id="view-drdas" aria-label="Chat with Dr. Das, AI Wellness Guide">
-      <div class="drdas-workspace-bg">
-        <div class="container drdas-workspace">
+    <section class="view view-chat" id="view-chat" aria-label="Chat with Maya, Rule-Based Wellness Guide">
+      <div class="maya-workspace-bg">
+        <div class="container maya-workspace">
           <!-- Left Live Context Rail -->
-          <aside class="drdas-rail">
+          <aside class="maya-rail">
             <div class="rail-brand">
-              <div class="coach-avatar-md">D</div>
+              <div class="coach-avatar-md">M</div>
               <div>
-                <h2>Dr. Das</h2>
-                <p><span class="status-dot"></span> AI Wellness Guide (Not a doctor)</p>
+                <h2>Maya</h2>
+                <p><span class="status-dot"></span> Rule-based wellness guide</p>
               </div>
             </div>
-            <p class="rail-note">Friendly everyday habit helper — <strong>not a licensed doctor</strong>. Every reply reads your live Heal Track logs and saved lab values.</p>
+            <p class="rail-note">Honest note: Maya is a <strong>rule-based wellness guide</strong> (built-in scripts in this browser — <strong>not</strong> a doctor and <strong>not</strong> cloud AI yet). General info only.</p>
 
             <button class="btn-start-voice-call" id="openVoiceModeBtn" type="button">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
-              Start Live Voice Call
+              Voice Mode (Browser Speech)
             </button>
 
             <div class="rail-section">
-              <p class="rail-label">LIVE CONTEXT ACTIVE</p>
+              <p class="rail-label">YOUR CURRENT LOGS</p>
               <div class="rail-context-list" id="chatContextList"></div>
             </div>
 
             <div class="rail-section">
-              <p class="rail-label">QUICK COACHING PROMPTS</p>
+              <p class="rail-label">QUICK PROMPTS</p>
               <div class="rail-prompts">
-                <button class="topic-chip-sm" type="button" data-chat-prompt="Review my latest lab reports">Review my lab reports</button>
-                <button class="topic-chip-sm" type="button" data-chat-prompt="When should I take my supplements today?">Supplement timings</button>
-                <button class="topic-chip-sm" type="button" data-chat-prompt="What should I eat today based on my reports?">What should I eat?</button>
-                <button class="topic-chip-sm" type="button" data-chat-prompt="Check my supplement timing conflicts">Check timing conflicts</button>
-                <button class="topic-chip-sm" type="button" data-chat-prompt="I feel low energy right now">I feel low energy</button>
-                <button class="topic-chip-sm" type="button" data-chat-prompt="Give me a quick 15-minute movement idea">Quick movement idea</button>
-                <button class="topic-chip-sm" type="button" data-chat-prompt="Help me sleep better tonight">Better sleep tonight</button>
+                <button class="topic-chip-sm" type="button" data-chat-prompt="Summarize the lab values I entered">My lab values</button>
+                <button class="topic-chip-sm" type="button" data-chat-prompt="How am I doing today?">Check my day</button>
+                <button class="topic-chip-sm" type="button" data-chat-prompt="Check my supplement timing notes">Supplement spacing</button>
+                <button class="topic-chip-sm" type="button" data-chat-prompt="What should I eat today?">Simple meal ideas</button>
+                <button class="topic-chip-sm" type="button" data-chat-prompt="Give me a quick 15-minute movement idea">Quick movement</button>
+                <button class="topic-chip-sm" type="button" data-chat-prompt="Tips for winding down tonight">Wind-down tips</button>
               </div>
             </div>
 
-            <button class="btn-rail-clear" id="clearChatBtn" type="button">Clear Conversation</button>
+            <button class="btn-rail-clear" id="clearChatBtn" type="button">Clear Chat</button>
           </aside>
 
           <!-- Main Messaging Window -->
           <div class="chat-shell">
             <div class="chat-topbar">
               <div class="chat-top-left">
-                <div class="coach-avatar-sm">D</div>
+                <div class="coach-avatar-sm">M</div>
                 <div>
-                  <strong>Dr. Das &bull; <span class="role-chip-inline">AI Wellness Guide (Not a doctor)</span></strong>
-                  <span id="chatStatusText">Voice &amp; text guide &bull; ready</span>
+                  <strong>Maya &bull; <span class="role-chip-inline">Rule-based wellness guide (Not a doctor)</span></strong>
+                  <span id="chatStatusText">Built-in browser rules &bull; ready</span>
                 </div>
               </div>
               <div class="chat-top-actions">
-                <button class="voice-toggle-pill active" id="autoSpeakToggleBtn" type="button" aria-pressed="true" title="Automatically speak Dr. Das replies out loud">
+                <button class="voice-toggle-pill active" id="autoSpeakToggleBtn" type="button" aria-pressed="true" title="Read Maya replies aloud using browser speech">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
                   <span id="autoSpeakLabel">Auto-Speak On</span>
                 </button>
                 <button class="voice-stop-pill" id="stopSpeakingBtn" type="button" hidden>
                   Stop Voice
                 </button>
-                <div class="chat-mode-pill" id="chatModePill">Guest Preview (Not Saved)</div>
+                <div class="chat-mode-pill" id="chatModePill">Unsaved preview</div>
               </div>
             </div>
 
-            <!-- Urgent Red-Flag Emergency Alert Banner (auto-shown on urgent symptoms) -->
+            <!-- Urgent Red-Flag Emergency Alert Banner -->
             <div class="emergency-alert-banner" id="emergencyAlertBanner" role="alert" aria-live="assertive" hidden>
               <div class="ea-icon" aria-hidden="true">!</div>
               <div class="ea-copy">
                 <strong>Urgent Symptom Alert — Get Real Medical Help Now</strong>
-                <p>If you or someone near you has chest pain, trouble breathing, stroke signs, heavy bleeding, fainting, severe allergic swelling, or thoughts of self-harm: <strong>please call emergency services immediately (112 / 108 in India &bull; 911 in US/Canada &bull; 999 in UK)</strong> or go to the nearest hospital. Dr. Das cannot handle emergencies.</p>
+                <p>If you or someone near you has chest pain, trouble breathing, stroke signs, heavy bleeding, fainting, severe allergic swelling, or thoughts of self-harm: <strong>please call emergency services immediately (112 / 108 in India &bull; 911 in US/Canada &bull; 999 in UK)</strong> or go to the nearest hospital. Maya cannot handle emergencies.</p>
               </div>
               <button class="ea-close" type="button" data-dismiss-emergency aria-label="Dismiss emergency alert">&times;</button>
             </div>
@@ -974,24 +955,24 @@
             <!-- Live Voice Listening Strip -->
             <div class="voice-listen-banner" id="voiceListenBanner" hidden>
               <span class="voice-dot-live"></span>
-              <span id="voiceListenText">Listening... speak naturally to Dr. Das</span>
+              <span id="voiceListenText">Listening...</span>
               <button class="voice-banner-stop" id="stopListenBannerBtn" type="button">Stop</button>
             </div>
 
             <div class="chat-messages" id="chatMessages" role="log" aria-live="polite"></div>
 
             <form class="chat-input-bar" id="chatForm">
-              <button class="btn-mic" id="chatMicBtn" type="button" title="Tap to speak to Dr. Das" aria-label="Tap to speak to Dr. Das">
+              <button class="btn-mic" id="chatMicBtn" type="button" title="Speak to Maya" aria-label="Speak to Maya">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
               </button>
-              <input type="text" id="chatInput" placeholder="Tap the mic to speak, or ask about food, sleep, steps, or reports..." autocomplete="off" required />
+              <input type="text" id="chatInput" placeholder="Ask about your food, steps, sleep, supplements, or entered lab values..." autocomplete="off" required />
               <button class="btn btn-primary btn-send" type="submit" aria-label="Send message">
                 <span>Send</span>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
               </button>
             </form>
             <div class="chat-disclaimer">
-              <strong>AI Wellness Guide (Not a doctor):</strong> Dr. Das offers everyday habit &amp; timing guidance only — never diagnoses or emergency care. Runs locally in this browser (Device-Only Preview V1).
+              <strong>Rule-based wellness guide (Not a doctor, no cloud AI):</strong> Built-in logic running in this browser — general info only, confirm with your doctor. Not for emergencies.
             </div>
           </div>
         </div>
@@ -999,31 +980,30 @@
     </section>
   </main>
 
-  <!-- Floating Dr. Das Toggle Widget (Shown on Today & Records views!) -->
-  <div class="floating-drdas-wrap" id="floatingDrDasWrap" hidden>
-    <div class="today-drdas-card floating-drawer" id="todayDrDasCard" hidden>
+  <!-- Floating Maya Toggle Widget (Shown on Today & Records views) -->
+  <div class="floating-maya-wrap" id="floatingMayaWrap" hidden>
+    <div class="today-maya-card floating-drawer" id="todayMayaCard" hidden>
       <div class="tdc-head">
         <div class="tdc-brand">
-          <div class="coach-avatar-xs">D</div>
+          <div class="coach-avatar-xs">M</div>
           <div>
-            <strong>Dr. Das</strong>
-            <span>AI Wellness Guide (Not a doctor)</span>
+            <strong>Maya</strong>
+            <span>Rule-based guide (Not a doctor)</span>
           </div>
         </div>
         <div class="tdc-head-actions">
-          <button class="voice-mini-toggle" id="todayAutoSpeakBtn" type="button" title="Toggle Dr. Das voice replies" aria-pressed="true">
+          <button class="voice-mini-toggle" id="todayAutoSpeakBtn" type="button" title="Toggle browser voice replies" aria-pressed="true">
             <span class="vm-label">Voice On</span>
           </button>
-          <button class="link-blue link-light" type="button" data-nav="drdas">Full View</button>
-          <button class="tdc-close-btn" id="closeFloatingDrDasBtn" type="button" aria-label="Close Dr. Das quick chat">&times;</button>
+          <a href="/chat" class="link-blue link-light" data-nav="chat">Full View</a>
+          <button class="tdc-close-btn" id="closeFloatingMayaBtn" type="button" aria-label="Close Maya quick chat">&times;</button>
         </div>
       </div>
 
-      <!-- Urgent Red-Flag Banner inside floating drawer -->
       <div class="emergency-alert-banner compact" id="todayEmergencyAlert" role="alert" aria-live="assertive" hidden>
         <div class="ea-icon" aria-hidden="true">!</div>
         <div class="ea-copy">
-          <strong>Urgent Symptom Alert:</strong> Call emergency services immediately (<strong>112 / 108</strong> India &bull; <strong>911</strong> US/CA &bull; <strong>999</strong> UK) or go to the nearest hospital.
+          <strong>Urgent Symptom Alert:</strong> Call emergency services (<strong>112 / 108</strong> India &bull; <strong>911</strong> US/CA &bull; <strong>999</strong> UK) or go to the nearest hospital.
         </div>
         <button class="ea-close" type="button" data-dismiss-emergency aria-label="Dismiss emergency alert">&times;</button>
       </div>
@@ -1031,31 +1011,31 @@
       <div class="tdc-messages" id="todayChatMessages" role="log" aria-live="polite"></div>
 
       <div class="tdc-chips">
-        <button class="tdc-chip" type="button" data-today-ask="How am I doing today? Give me a quick check-in">Check my day</button>
-        <button class="tdc-chip" type="button" data-today-ask="What should I eat next based on today's meals and my labs?">What to eat next?</button>
-        <button class="tdc-chip" type="button" data-today-ask="Which supplements and routine items are still pending today?">What's pending?</button>
-        <button class="tdc-chip" type="button" data-today-ask="How do my sleep, steps, and labs connect today?">Energy &amp; sleep tip</button>
+        <button class="tdc-chip" type="button" data-today-ask="How am I doing today?">Check my day</button>
+        <button class="tdc-chip" type="button" data-today-ask="What should I eat today?">Meal ideas</button>
+        <button class="tdc-chip" type="button" data-today-ask="Check my supplement timing notes">Supplement spacing</button>
       </div>
 
       <div class="tdc-status" id="todayVoiceStatus" hidden></div>
 
       <form class="tdc-form" id="todayChatForm">
-        <button class="btn-mic btn-mic-dark" id="todayMicBtn" type="button" title="Speak to Dr. Das" aria-label="Speak to Dr. Das">
+        <button class="btn-mic btn-mic-dark" id="todayMicBtn" type="button" title="Speak to Maya" aria-label="Speak to Maya">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
         </button>
-        <input type="text" id="todayChatInput" placeholder="Ask about today or your reports..." autocomplete="off" required />
+        <input type="text" id="todayChatInput" placeholder="Ask Maya (rule-based guide)..." autocomplete="off" required />
         <button class="btn btn-primary btn-xs" type="submit">Ask</button>
       </form>
+      <p class="tdc-disclaimer">General info, not medical advice. Confirm with your doctor.</p>
     </div>
 
-    <button class="floating-drdas-fab" id="floatingDrDasFab" type="button" aria-expanded="false" aria-controls="todayDrDasCard">
-      <span class="drdas-nav-dot-wrap">
-        <span class="drdas-nav-avatar">D</span>
-        <span class="drdas-live-dot" aria-hidden="true"></span>
+    <button class="floating-maya-fab" id="floatingMayaFab" type="button" aria-expanded="false" aria-controls="todayMayaCard">
+      <span class="maya-nav-dot-wrap">
+        <span class="maya-nav-avatar">M</span>
+        <span class="maya-live-dot" aria-hidden="true"></span>
       </span>
       <span class="fab-copy">
-        <strong>Ask Dr. Das</strong>
-        <small>AI Wellness Guide</small>
+        <strong>Ask Maya</strong>
+        <small>Wellness Guide</small>
       </span>
     </button>
   </div>
@@ -1074,17 +1054,17 @@
           </span>
           <span class="brand-name text-white">Heal <span>Track</span></span>
         </div>
-        <p>Your calm personal health manager — food, movement, sleep, supplements, medical records &amp; Dr. Das in one place.</p>
-        <span class="preview-v1-badge">Device-Only Preview (V1.5)</span>
+        <p>Track daily habits and manually entered lab values in one calm browser workspace.</p>
+        <span class="preview-v1-badge">Device-Only Preview (V1)</span>
       </div>
 
       <div class="footer-links-cols">
         <div class="footer-links">
           <span class="footer-col-label">App</span>
-          <button type="button" data-nav="home">Home</button>
-          <button type="button" data-nav="today">Today</button>
-          <button type="button" data-nav="records">Records</button>
-          <button type="button" data-nav="drdas">Dr. Das</button>
+          <a href="/" data-nav="home">Home</a>
+          <a href="/today" data-nav="today">Today</a>
+          <a href="/records" data-nav="records">Records</a>
+          <a href="/chat" data-nav="chat">Maya</a>
         </div>
         <div class="footer-links">
           <span class="footer-col-label">Privacy &amp; Safety</span>
@@ -1095,24 +1075,24 @@
       </div>
 
       <div class="footer-disclaimer">
-        <strong>Medical &amp; Privacy Notice (Device-Only Preview V1):</strong> Heal Track stores your data strictly inside your browser on this device — nothing is uploaded to any server. Dr. Das is an <strong>AI Wellness Guide (Not a doctor)</strong> offering friendly everyday habit tips only. For emergencies, contact your local medical services immediately (112 / 108 in India, 911 in US/Canada, 999 in UK).
+        <strong>Honest V1 Notice:</strong> Local-only preview — no cloud sync, no passwords, and no automatic PDF reading. Saved profiles stay strictly inside this browser. <strong>Maya is a rule-based wellness guide (not a doctor, no cloud AI yet)</strong>. General info only — confirm medical decisions with a licensed doctor. Emergencies: 112 / 108 (India), 911 (US/CA), 999 (UK).
       </div>
     </div>
   </footer>
 
-  <!-- Mobile Bottom Navigation (Dr. Das elevated!) -->
+  <!-- Mobile Bottom Navigation -->
   <nav class="mobile-nav" aria-label="Mobile Navigation">
-    <button class="mobile-nav-btn active" data-nav="home" type="button">Home</button>
-    <button class="mobile-nav-btn" data-nav="today" type="button">Today</button>
-    <button class="mobile-nav-btn" data-nav="records" type="button">Records</button>
-    <button class="mobile-nav-btn mobile-nav-drdas" data-nav="drdas" type="button">Dr. Das</button>
+    <a href="/" class="mobile-nav-btn active" data-nav="home">Home</a>
+    <a href="/today" class="mobile-nav-btn" data-nav="today">Today</a>
+    <a href="/records" class="mobile-nav-btn" data-nav="records">Records</a>
+    <a href="/chat" class="mobile-nav-btn mobile-nav-maya" data-nav="chat">Maya</a>
   </nav>
 
-  <!-- Settings & Data Backup Modal -->
+  <!-- Settings, Daily Reminders & Backup Modal -->
   <div class="modal-backdrop" id="settingsModal" hidden role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <div class="modal-card">
       <div class="modal-head">
-        <h2 id="settingsTitle">Profile, Goals &amp; Backup</h2>
+        <h2 id="settingsTitle">Profile, Reminders &amp; Backup</h2>
         <button class="modal-close" id="closeSettingsBtn" type="button" aria-label="Close settings">&times;</button>
       </div>
 
@@ -1120,13 +1100,13 @@
 
       <form id="settingsForm" class="settings-form">
         <label class="field">
-          <span>Your First Name (so Dr. Das greets you warmly)</span>
+          <span>Your First Name</span>
           <input type="text" id="settingName" placeholder="e.g., Krishna" />
         </label>
 
         <div class="profile-subhead">
           <strong>Your Body &amp; Lifestyle Profile</strong>
-          <span>Used to personalize your daily routine &amp; Doctor Summary</span>
+          <span>Used for general daily targets &amp; Doctor Summary</span>
         </div>
 
         <div class="three-input-row">
@@ -1180,32 +1160,67 @@
         </label>
 
         <div class="profile-subhead">
-          <strong>Daily Streak Goals</strong>
-          <button class="link-blue" id="applySmartGoalsBtn" type="button">Auto-suggest from weight &amp; activity</button>
+          <strong>Daily Goals</strong>
+          <button class="link-blue" id="applySmartGoalsBtn" type="button">Suggest from weight &amp; activity</button>
         </div>
 
         <div class="three-input-row">
           <label class="field">
-            <span>Water Goal (glasses)</span>
+            <span>Water (glasses)</span>
             <input type="number" id="settingWater" min="4" max="20" value="8" />
           </label>
           <label class="field">
-            <span>Step Goal</span>
+            <span>Steps</span>
             <input type="number" id="settingSteps" min="1000" max="30000" step="500" value="7000" />
           </label>
           <label class="field">
-            <span>Sleep Goal (hrs)</span>
+            <span>Sleep (hrs)</span>
             <input type="number" id="settingSleep" min="5" max="12" step="0.5" value="7.5" />
           </label>
         </div>
-        <button class="btn btn-primary btn-sm" type="submit">Save Profile &amp; Update Routine</button>
+
+        <!-- Daily Reminders Section -->
+        <div class="profile-subhead" id="remindersSectionHead">
+          <strong>Daily Browser Reminders</strong>
+          <span id="notifPermStatus">Not enabled yet</span>
+        </div>
+        <p class="pane-desc">Works while this browser tab is open. Phone push / WhatsApp reminders come in V2.</p>
+        <div class="reminders-grid">
+          <label class="reminder-row">
+            <input type="checkbox" id="remWaterEnabled" />
+            <span>Water check-in</span>
+            <input type="time" id="remWaterTime" value="10:30" />
+          </label>
+          <label class="reminder-row">
+            <input type="checkbox" id="remMoveEnabled" />
+            <span>Walk / movement</span>
+            <input type="time" id="remMoveTime" value="17:30" />
+          </label>
+          <label class="reminder-row">
+            <input type="checkbox" id="remSuppEnabled" />
+            <span>Supplements check</span>
+            <input type="time" id="remSuppTime" value="09:00" />
+          </label>
+          <label class="reminder-row">
+            <input type="checkbox" id="remSleepEnabled" />
+            <span>Wind-down</span>
+            <input type="time" id="remSleepTime" value="22:00" />
+          </label>
+        </div>
+        <div class="btn-row wrap">
+          <button class="btn btn-outline btn-xs" id="enableNotifBtn" type="button">Allow Browser Notifications</button>
+          <button class="btn btn-outline btn-xs" id="testNotifBtn" type="button">Send Test Notification</button>
+        </div>
+
+        <button class="btn btn-primary btn-sm" type="submit">Save Profile &amp; Reminders</button>
       </form>
 
       <div class="modal-divider"></div>
 
       <div class="backup-section">
-        <h3>Your Private Data</h3>
-        <p class="pane-desc">Everything stays inside this browser (Device-Only Preview V1). Export a backup copy before clearing browser history or switching devices.</p>
+        <h3>Backup &amp; Local Data</h3>
+        <p class="pane-desc">Saved inside this browser only — browser storage can disappear if cleared. Export a backup copy regularly.</p>
+        <p class="backup-status-line" id="lastBackupStatus">Last backup: Never exported</p>
         <div class="btn-row wrap">
           <button class="btn btn-outline btn-sm" id="exportDataBtn" type="button">Export JSON Backup</button>
           <label class="btn btn-outline btn-sm file-btn">
@@ -1214,14 +1229,14 @@
           </label>
         </div>
         <div class="danger-zone">
-          <button class="btn-text-muted" id="resetSampleBtn" type="button">Restore Sample Data</button>
+          <button class="btn-text-muted" id="loadExampleBtn" type="button">Load Example Data</button>
           <button class="btn-text-muted" id="clearAllDataBtn" type="button">Clear Logs Only</button>
-          <button class="btn-text-danger" id="deleteAccountBtn" type="button" data-delete-all-data>Delete Account &amp; All Data</button>
+          <button class="btn-text-danger" id="deleteProfileBtn" type="button" data-delete-all-data>Delete Local Profile &amp; Data</button>
         </div>
       </div>
 
       <div class="modal-note">
-        <strong>Device-Only Preview (V1):</strong> Accounts and saved health logs stay strictly inside this browser — guest sessions are never saved. Dr. Das is an AI Wellness Guide (Not a doctor).
+        <strong>Device-Only Preview (V1):</strong> Local-only profile with no password and no cloud sync. Maya is a rule-based wellness guide (not a doctor, no cloud AI).
         <div class="inline-legal-links">
           <button class="link-blue" type="button" data-open-legal="privacy">Privacy Policy</button>
           <span>&bull;</span>
@@ -1231,79 +1246,37 @@
     </div>
   </div>
 
-  <!-- Sign In / Create Account Modal -->
-  <div class="modal-backdrop" id="authModal" hidden role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+  <!-- Local-Only Profile Modal (NO FAKE PASSWORDS!) -->
+  <div class="modal-backdrop" id="localProfileModal" hidden role="dialog" aria-modal="true" aria-labelledby="localProfileModalTitle">
     <div class="modal-card modal-auth">
       <div class="modal-head">
         <div>
-          <h2 id="authModalTitle">Sign in to Heal Track</h2>
-          <p class="auth-sub">Save your daily movement, food, sleep, supplements &amp; reports on this device.</p>
+          <h2 id="localProfileModalTitle">Create a Local-Only Profile</h2>
+          <p class="auth-sub">Saves your logs strictly inside this browser — <strong>no password, no cloud account</strong>.</p>
         </div>
-        <button class="modal-close" id="closeAuthBtn" type="button" aria-label="Close sign in">&times;</button>
+        <button class="modal-close" id="closeLocalProfileBtn" type="button" aria-label="Close local profile">&times;</button>
       </div>
 
-      <div class="auth-tabs" role="tablist">
-        <button class="auth-tab active" data-auth-tab="signin" type="button" role="tab">Sign In</button>
-        <button class="auth-tab" data-auth-tab="signup" type="button" role="tab">Create Account</button>
+      <div id="existingProfilesWrap" hidden>
+        <p class="rail-label-light">SWITCH SAVED PROFILE ON THIS DEVICE</p>
+        <div class="saved-profiles-list" id="savedProfilesList"></div>
+        <div class="modal-divider"></div>
       </div>
 
-      <div class="auth-error" id="authError" hidden></div>
-
-      <!-- Sign In Form -->
-      <form id="signInForm" class="settings-form">
+      <form id="localProfileForm" class="settings-form">
         <label class="field">
-          <span>Email Address</span>
-          <input type="text" id="signInEmail" inputmode="email" list="signInEmailList" placeholder="name@gmail.com" autocomplete="email" required />
-          <datalist id="signInEmailList"></datalist>
-          <button class="email-suggest-chip" id="signInEmailSuggest" type="button" hidden></button>
+          <span>Profile Name (e.g., Krishna, Mom, Dad)</span>
+          <input type="text" id="localProfileNameInput" placeholder="Enter your first name" required maxlength="40" />
         </label>
-        <label class="field">
-          <span>Password</span>
-          <div class="password-wrap">
-            <input type="password" id="signInPassword" placeholder="Enter your password" autocomplete="current-password" required />
-            <button class="pw-toggle-btn" type="button" data-toggle-pw="signInPassword" aria-label="Show password" aria-pressed="false"></button>
-          </div>
-        </label>
-        <button class="btn btn-primary full-width" type="submit">Sign In</button>
-      </form>
-
-      <!-- Create Account Form -->
-      <form id="signUpForm" class="settings-form" hidden>
-        <label class="field">
-          <span>First Name</span>
-          <input type="text" id="signUpName" placeholder="e.g., Krishna" autocomplete="given-name" required />
-        </label>
-        <label class="field">
-          <span>Email Address</span>
-          <input type="text" id="signUpEmail" inputmode="email" list="signUpEmailList" placeholder="name@gmail.com" autocomplete="email" required />
-          <datalist id="signUpEmailList"></datalist>
-          <button class="email-suggest-chip" id="signUpEmailSuggest" type="button" hidden></button>
-        </label>
-        <div class="two-input-row">
-          <label class="field">
-            <span>Password</span>
-            <div class="password-wrap">
-              <input type="password" id="signUpPassword" placeholder="Min 6 characters" minlength="6" autocomplete="new-password" required />
-              <button class="pw-toggle-btn" type="button" data-toggle-pw="signUpPassword" aria-label="Show password" aria-pressed="false"></button>
-            </div>
-          </label>
-          <label class="field">
-            <span>Confirm Password</span>
-            <div class="password-wrap">
-              <input type="password" id="signUpConfirm" placeholder="Repeat password" minlength="6" autocomplete="new-password" required />
-              <button class="pw-toggle-btn" type="button" data-toggle-pw="signUpConfirm" aria-label="Show confirm password" aria-pressed="false"></button>
-            </div>
-          </label>
-        </div>
         <label class="auth-check">
-          <input type="checkbox" id="signUpSample" />
-          <span>Start with a sample lab report &amp; example logs to explore</span>
+          <input type="checkbox" id="localProfileExample" />
+          <span>Optional: load example data to explore first</span>
         </label>
-        <button class="btn btn-primary full-width" type="submit">Create Free Account</button>
+        <button class="btn btn-primary full-width" type="submit">Save Profile on This Device</button>
       </form>
 
       <div class="modal-note auth-note">
-        <strong>Device-Only Preview (V1):</strong> Without signing in, nothing is saved. Accounts stay strictly inside <strong>this browser/device</strong> (using hashed passwords) — not on any external server yet.
+        <strong>Why no password?</strong> Browser-only passwords don't offer real security against someone using your device. In V1, Heal Track uses simple <strong>local-only profiles</strong> so we never pretend to provide bank-grade accounts. Real cloud accounts with proper server-side security (e.g., Supabase Auth / bcrypt/argon2) arrive in V2.
         <div class="inline-legal-links">
           <button class="link-blue" type="button" data-open-legal="privacy">Privacy Policy</button>
           <span>&bull;</span>
@@ -1313,12 +1286,12 @@
     </div>
   </div>
 
-  <!-- Privacy Policy & Terms of Use Modal (Plain English) -->
+  <!-- Privacy Policy & Terms of Use Modal -->
   <div class="modal-backdrop" id="legalModal" hidden role="dialog" aria-modal="true" aria-labelledby="legalModalTitle">
     <div class="modal-card modal-wide">
       <div class="modal-head">
         <div>
-          <h2 id="legalModalTitle">Privacy &amp; Terms</h2>
+          <h2 id="legalModalTitle">Privacy Policy</h2>
           <p class="auth-sub">Plain-English summary for Heal Track (Device-Only Preview V1).</p>
         </div>
         <button class="modal-close" id="closeLegalBtn" type="button" aria-label="Close Privacy and Terms">&times;</button>
@@ -1331,58 +1304,58 @@
 
       <div class="legal-body" id="legalPrivacyPane">
         <div class="legal-card-note">
-          <strong>Short version:</strong> Your health data stays on <strong>your own device</strong>. Heal Track V1 has no servers, no ads, and no tracking cookies.
+          <strong>Short version:</strong> All your data stays strictly inside <strong>this browser on your own device</strong>. No passwords, no Heal Track servers, no ads, and no tracking cookies.
         </div>
-        <h3>1. What is stored</h3>
-        <p>When you sign in, Heal Track saves your profile, daily food/water/steps/sleep/supplement logs, uploaded report files, lab values, and Dr. Das chat messages inside your browser's local storage (about 5 MB limit on most browsers). Your password is scrambled with a salted SHA-256 hash before saving.</p>
-        <h3>2. Guest mode</h3>
-        <p>If you do not sign in, nothing you type or click is saved. Refreshing or closing the tab clears everything automatically.</p>
+        <h3>1. What is stored locally</h3>
+        <p>When you create a local profile, Heal Track stores your name, optional body info, daily logs, stored report files, manually entered lab values, reminder times, and Maya chat history in browser localStorage (~5 MB limit on most browsers).</p>
+        <h3>2. Unsaved preview mode</h3>
+        <p>If you haven't created a local profile, nothing you type or click is saved — refreshing or closing the tab clears everything.</p>
         <h3>3. What leaves your device</h3>
-        <p>Nothing in Heal Track V1 is sent to any Heal Track server or third-party advertiser. Note: the optional voice input feature uses your web browser's built-in speech service (Chrome/Edge/Safari), which is controlled by your browser provider.</p>
-        <h3>4. Your control &amp; deleting data</h3>
-        <p>You can download a .json backup anytime from Settings, clear your logs, or permanently delete your account and all saved data from this browser right below.</p>
+        <p>Nothing is sent to any Heal Track server or external AI model in V1. Note: the optional voice input button uses your web browser's built-in speech service (controlled by Chrome/Edge/Safari).</p>
+        <h3>4. Backups &amp; deleting your data</h3>
+        <p>Because browser data can be wiped when clearing history, please export a .json backup regularly. You can delete your local profile and all stored data permanently below.</p>
         <div class="btn-row wrap legal-actions-row">
           <button class="btn btn-outline btn-sm" id="legalExportBtn" type="button">Export Backup First</button>
           <button class="btn btn-danger-outline btn-sm" type="button" data-delete-all-data>Delete My Data Permanently</button>
         </div>
-        <p class="legal-updated">Last updated: Device-Only Preview (V1.5). Cloud sync &amp; privacy terms will be updated before V2 launches.</p>
+        <p class="legal-updated">Updated for V1 honest device-only preview.</p>
       </div>
 
       <div class="legal-body" id="legalTermsPane" hidden>
         <div class="legal-card-note">
-          <strong>Short version:</strong> Heal Track is a friendly everyday habit &amp; record organizer — <strong>not a medical device, clinic, or doctor</strong>.
+          <strong>Short version:</strong> Heal Track is a personal habit organizer — <strong>not a medical device, doctor, or emergency service</strong>.
         </div>
-        <h3>1. Dr. Das is an AI Wellness Guide (Not a doctor)</h3>
-        <p>Dr. Das gives general wellness, food-pairing, and timing suggestions in plain English. It does not diagnose illnesses, prescribe medication, or replace advice from a licensed doctor or pharmacist.</p>
-        <h3>2. Emergencies</h3>
-        <p>Do <strong>not</strong> use Heal Track or Dr. Das for urgent or life-threatening symptoms (such as chest pain, trouble breathing, stroke signs, severe bleeding, allergic swelling, or self-harm thoughts). Call emergency services right away (112 / 108 in India, 911 in US/Canada, 999 in UK) or go to the nearest hospital.</p>
+        <h3>1. Maya is a rule-based wellness guide (Not a doctor)</h3>
+        <p>Maya uses built-in rules inside your browser (no cloud AI yet) to summarize logs and share general wellness ideas. It does not diagnose, treat, prescribe, or replace a licensed doctor or pharmacist.</p>
+        <h3>2. No automatic PDF reading</h3>
+        <p>Files uploaded to Records are stored only for safekeeping. Heal Track does not read, scan, or extract lab values from PDFs or photos in V1.</p>
         <h3>3. Lab ranges are general guides</h3>
-        <p>Reference ranges shown inside Records are general educational guides. Different labs and doctors use slightly different target ranges based on your age, sex, and history — always review reports with your doctor.</p>
-        <h3>4. Device-Only Preview (V1) limitations</h3>
-        <p>In V1, data is saved only inside this browser. Clearing browser data or losing the device removes unsaved backups. There is no cloud password reset yet, so please keep a backup copy via Settings &rarr; Export Backup.</p>
-        <h3>5. Your responsibility</h3>
-        <p>Always check with your doctor or pharmacist before starting, stopping, or changing the dose of any medicine or supplement.</p>
-        <p class="legal-updated">Last updated: Device-Only Preview (V1.5).</p>
+        <p>Pre-filled lab ranges cite general public sources and vary by lab, age, sex, and health history. You can enter your own lab's units and range, and always confirm results with your doctor.</p>
+        <h3>4. Emergencies</h3>
+        <p>Never rely on Heal Track or Maya for urgent symptoms (chest pain, trouble breathing, stroke signs, heavy bleeding, fainting, severe allergic swelling, or self-harm thoughts). Call <strong>112 / 108</strong> (India), <strong>911</strong> (US/Canada), or <strong>999</strong> (UK), or go to the nearest hospital.</p>
+        <h3>5. Local-only preview limits</h3>
+        <p>Heal Track V1 has no passwords, no encryption server, and no cloud backup. Anyone with access to this browser profile can see local profiles saved here. Export backups regularly.</p>
+        <p class="legal-updated">Updated for V1 honest device-only preview.</p>
       </div>
     </div>
   </div>
 
-  <!-- Live Dr. Das Voice Call Overlay Modal -->
+  <!-- Voice Mode Overlay (Browser Speech Only) -->
   <div class="modal-backdrop voice-call-backdrop" id="voiceCallModal" hidden role="dialog" aria-modal="true" aria-labelledby="voiceCallTitle">
     <div class="voice-call-card">
       <div class="vc-top">
-        <span class="eyebrow eyebrow-dark">AI WELLNESS GUIDE &bull; VOICE</span>
-        <button class="vc-close" id="closeVoiceModeBtn" type="button" aria-label="End voice call">&times;</button>
+        <span class="eyebrow eyebrow-dark">RULE-BASED GUIDE &bull; BROWSER VOICE</span>
+        <button class="vc-close" id="closeVoiceModeBtn" type="button" aria-label="Close voice mode">&times;</button>
       </div>
 
-      <h2 id="voiceCallTitle">Dr. Das</h2>
-      <p class="vc-state-label" id="vcStateLabel">Tap the orb or microphone to start talking</p>
+      <h2 id="voiceCallTitle">Maya</h2>
+      <p class="vc-state-label" id="vcStateLabel">Tap the orb or microphone to speak</p>
 
-      <button class="voice-orb-wrap" id="vcOrbBtn" type="button" aria-label="Tap to speak to Dr. Das">
+      <button class="voice-orb-wrap" id="vcOrbBtn" type="button" aria-label="Tap to speak to Maya">
         <span class="orb-ring orb-ring-1"></span>
         <span class="orb-ring orb-ring-2"></span>
         <span class="voice-orb">
-          <span class="orb-letter">D</span>
+          <span class="orb-letter">M</span>
           <span class="orb-bars" aria-hidden="true">
             <i></i><i></i><i></i><i></i><i></i>
           </span>
@@ -1391,12 +1364,12 @@
 
       <div class="vc-transcript-box">
         <span class="vc-tr-label" id="vcTranscriptLabel">Live transcript</span>
-        <p id="vcTranscriptText">Say something like: &ldquo;How am I doing today?&rdquo; or &ldquo;Review my latest lab reports&rdquo;.</p>
+        <p id="vcTranscriptText">Say something like: &ldquo;How am I doing today?&rdquo; or &ldquo;Summarize my lab values&rdquo;.</p>
       </div>
 
       <div class="vc-voice-picker">
-        <label for="vcVoiceSelect">Voice:</label>
-        <select id="vcVoiceSelect" aria-label="Choose Dr. Das voice"></select>
+        <label for="vcVoiceSelect">Browser voice:</label>
+        <select id="vcVoiceSelect" aria-label="Choose browser voice"></select>
       </div>
 
       <div class="vc-controls">
@@ -1404,10 +1377,10 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
           <span id="vcMicLabel">Tap to Speak</span>
         </button>
-        <button class="btn-vc-end" id="vcEndBtn" type="button">End Call</button>
+        <button class="btn-vc-end" id="vcEndBtn" type="button">Close</button>
       </div>
 
-      <p class="vc-footnote">AI Wellness Guide (Not a doctor) &bull; Device-Only Preview (V1). Not for emergencies.</p>
+      <p class="vc-footnote">Rule-based wellness guide (not a doctor, no cloud AI). General info only — not for emergencies.</p>
     </div>
   </div>
 
